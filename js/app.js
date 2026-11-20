@@ -1,4 +1,4 @@
-import { TRAILS, EMIRATES, DIFFS, DIFF_STYLE, EMIRATE_EN, WEATHER_ZONES, EMERGENCY, REPORT_TYPES, SEED_POSTS, POLICIES_URL } from './data.js';
+import { TRAILS, EMIRATES, DIFFS, DIFF_STYLE, EMIRATE_EN, WEATHER_ZONES, EMERGENCY, REPORT_TYPES, SEED_POSTS, POLICIES_URL, PHOTOS, photoFor, REGIONS } from './data.js';
 
 /* ---------- storage (safe) ---------- */
 const mem = {};
@@ -116,6 +116,12 @@ const P = {
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   water: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
   battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  mountain: '<path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>',
+  tower: '<path d="M8 21V8l4-4 4 4v13M8 12h8M11 21v-4h2v4"/>',
+  fort: '<path d="M4 21V9h3V7h2v2h2V7h2v2h2V7h2v2h3v12zM10 21v-5h4v5"/>',
+  dhow: '<path d="M3 16h18l-3 4H6zM12 3v13M12 4l7 10h-7"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
 };
 const ic = (n, s = 22, sw = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 const icFill = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[n]}</svg>`;
@@ -136,7 +142,148 @@ function mountainArt(seed = 0, h = 240) {
     <path d="M0 ${h} L50 ${h * 0.93} L150 ${h * 0.97} L240 ${h * 0.87} L330 ${h * 0.95} L390 ${h * 0.91} L390 ${h} Z" fill="${c[3]}"/>
   </svg>`;
 }
-const thumb = (t) => `<div class="trail-thumb">${mountainArt(TRAILS.indexOf(t), 140)}</div>`;
+const hashStr = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+function photo(p, { cls = '', credit = false, eager = false } = {}) {
+  if (!p) return `<div class="ph ${cls}">${mountainArt(0)}</div>`;
+  const src = p.data || p.src;
+  return `<div class="ph ${cls}">${mountainArt(hashStr(src))}<img src="${esc(src)}" alt="${esc(p.place || '')}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('ok')" onerror="this.remove()">${credit && p.by ? `<a class="credit" href="https://commons.wikimedia.org/wiki/${encodeURI(p.page)}" target="_blank" rel="noopener">📷 ${esc(p.by)} · ${esc(p.lic)}</a>` : ''}</div>`;
+}
+const thumb = (t) => photo(photoFor(t), { cls: 'trail-thumb' });
+const haptic = (ms = 12) => { try { navigator.vibrate?.(ms); } catch {} };
+
+/* sky that follows the time of day, with mountains, ghaf tree, fort tower and a falcon */
+function skyPhase(h = new Date().getHours()) {
+  if (h >= 5 && h < 7) return 'dawn';
+  if (h >= 7 && h < 16) return 'day';
+  if (h >= 16 && h < 19) return 'sunset';
+  return 'night';
+}
+function skyArt(phase) {
+  const P2 = {
+    dawn: { top: '#5E6FA3', mid: '#E9A07F', bot: '#F6D2A2', m: ['#B88C7E', '#7E5E5A', '#4A3A3C'], sun: '#FFD9A0', sy: 150 },
+    day: { top: '#4C9CC9', mid: '#9ED0E6', bot: '#F3E3C2', m: ['#C9A574', '#9A7347', '#5E4426'], sun: '#FFF1C2', sy: 70 },
+    sunset: { top: '#2E3366', mid: '#C65F4E', bot: '#F2B35E', m: ['#8C4B3E', '#5C2F2C', '#2E1B1C'], sun: '#FFC66B', sy: 160 },
+    night: { top: '#0B1626', mid: '#1C2E48', bot: '#33476A', m: ['#2A3550', '#1B2438', '#0F1524'], sun: '#F6EBD3', sy: 64 },
+  }[phase];
+  const stars = phase === 'night' ? Array.from({ length: 26 }, (_, i) => `<circle class="twinkle" style="animation-delay:${(i % 7) * 0.4}s" cx="${(i * 53) % 390}" cy="${(i * 37) % 150 + 8}" r="${i % 3 ? 1 : 1.6}" fill="#fff"/>`).join('') : '';
+  const celestial = phase === 'night'
+    ? `<path d="M318 ${P2.sy - 16} a20 20 0 1 0 14 34 a16 16 0 1 1 -14 -34z" fill="${P2.sun}"/>`
+    : `<circle cx="${phase === 'day' ? 300 : 96}" cy="${P2.sy}" r="${phase === 'day' ? 24 : 30}" fill="${P2.sun}" opacity=".95"/>`;
+  const fg = P2.m[2];
+  return `<svg class="layer" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P2.top}"/><stop offset=".6" stop-color="${P2.mid}"/><stop offset="1" stop-color="${P2.bot}"/></linearGradient></defs>
+    <rect width="390" height="300" fill="url(#sk)"/>${stars}${celestial}
+    <path d="M0 300 L0 190 L50 150 L95 175 L150 110 L205 160 L250 128 L310 172 L355 140 L390 160 L390 300Z" fill="${P2.m[0]}" opacity=".9"/>
+    <path d="M0 300 L0 220 L70 186 L120 210 L185 172 L240 206 L300 182 L390 214 L390 300Z" fill="${P2.m[1]}"/>
+    <path d="M0 300 L0 250 L90 236 L170 248 L260 232 L390 246 L390 300Z" fill="${fg}"/>
+    <g fill="${fg}"><path d="M300 240 q2 -16 0 -26 h5 q-2 10 0 26z"/><ellipse cx="303" cy="210" rx="28" ry="11"/><ellipse cx="289" cy="204" rx="15" ry="8"/><ellipse cx="318" cy="205" rx="16" ry="8"/></g>
+    <g fill="${fg}"><path d="M52 246 v-44 l3 -3 h26 l3 3 v44z"/><rect x="53" y="193" width="5" height="7"/><rect x="62" y="193" width="5" height="7"/><rect x="71" y="193" width="5" height="7"/><rect x="80" y="193" width="5" height="7"/></g>
+    <rect x="64" y="226" width="8" height="14" rx="4" fill="${phase === 'night' ? '#F2C46D' : P2.m[1]}"/>
+  </svg>`;
+}
+const falconSvg = (c = '#1E1A14') => `<svg class="falcon" viewBox="0 0 46 20" aria-hidden="true"><path d="M2 12 C10 6 16 6 22 10 C26 5 34 3 44 7 C36 9 30 13 26 16 C22 14 14 14 2 12Z" fill="${c}"/></svg>`;
+
+/* hike score: weather + time of day + status */
+function scoreFor(t) {
+  const w = wFor(t), h = new Date().getHours();
+  let s = 100; const why = [];
+  if (!isUsable(statusOf(t))) return { s: 0, why: [L('المسار مسكّر', 'Trail closed')] };
+  if (w) {
+    if (w.temp >= 38) { s -= 55; why.push(L('حر شديد', 'Extreme heat')); }
+    else if (w.temp >= 34) { s -= 35; why.push(L('حر', 'Hot')); }
+    else if (w.temp >= 30) { s -= 18; why.push(L('دافي', 'Warm')); }
+    else if (w.temp >= 27) s -= 6;
+    if (w.rainProb >= 70) { s -= t.wadi ? 60 : 30; why.push(L('مطر متوقع', 'Rain expected')); }
+    else if (w.rainProb >= 40) { s -= 15; why.push(L('احتمال مطر', 'Chance of rain')); }
+  }
+  if (h >= 14 && h < 16) { s -= 20; why.push(L('وقت الظهر', 'Midday')); }
+  if (h >= 19 || h < 5) { s -= 45; why.push(L('الليل', 'Night')); }
+  else if (Date.now() > sunsetFor(t) - 90 * 60000) { s -= 30; why.push(L('قريب الغروب', 'Near sunset')); }
+  return { s: Math.max(0, Math.min(100, Math.round(s))), why };
+}
+const scoreLabel = (s) => s >= 80 ? { t: L('ممتاز للطلعة', 'Great for hiking'), c: '#1E6B3F' } : s >= 60 ? { t: L('جيد للطلعة', 'Good'), c: '#0B6B64' } : s >= 35 ? { t: L('انتبه', 'Be careful'), c: '#B7791F' } : { t: L('ما ننصح الحين', 'Not advised now'), c: '#B91C1C' };
+function gauge(score, size = 92) {
+  const r = 38, c = Math.PI * r, lab = scoreLabel(score);
+  return `<svg width="${size}" height="${size * 0.62}" viewBox="0 0 92 57" aria-hidden="true">
+    <path d="M8 50 A38 38 0 0 1 84 50" fill="none" stroke="#EDE4D2" stroke-width="9" stroke-linecap="round"/>
+    <path class="gauge-arc" d="M8 50 A38 38 0 0 1 84 50" fill="none" stroke="${lab.c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-off="${c * (1 - score / 100)}" style="transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)"/>
+  </svg>`;
+}
+const animateGauges = () => requestAnimationFrame(() => setTimeout(() => $$('.gauge-arc').forEach((a) => a.style.strokeDashoffset = a.dataset.off), 60));
+
+/* confetti in UAE flag colours + gold */
+function confetti(n = 70) {
+  const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  const cols = ['#00732F', '#FFFFFF', '#1E1A14', '#EF3340', '#B8862B'];
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i');
+    e.style.left = Math.random() * 100 + '%'; e.style.background = cols[i % cols.length];
+    e.style.animationDuration = 1.8 + Math.random() * 1.8 + 's'; e.style.animationDelay = Math.random() * 0.5 + 's';
+    e.style.boxShadow = '0 0 0 1px rgba(0,0,0,.06)';
+    box.appendChild(e);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4200);
+}
+
+/* passport + badges */
+const PASSPORT = [
+  { e: 'أبوظبي', icon: 'mountain' }, { e: 'دبي', icon: 'water' }, { e: 'الشارقة', icon: 'tower' }, { e: 'عجمان', icon: 'fort' },
+  { e: 'أم القيوين', icon: 'dhow', soon: true }, { e: 'رأس الخيمة', icon: 'mountain' }, { e: 'الفجيرة', icon: 'fort' },
+];
+function passportData() {
+  const hikes = store.get('hikes', []);
+  const by = {};
+  hikes.forEach((h) => { const t = trailById(h.trailId); if (t && !by[t.emirate]) by[t.emirate] = h.startedAt; });
+  return by;
+}
+function badgesData() {
+  const hikes = store.get('hikes', []);
+  const posts = store.get('posts', []).length;
+  const ts = hikes.map((h) => trailById(h.trailId)).filter(Boolean);
+  const km = hikes.reduce((a, h) => a + h.dist, 0) / 1000;
+  const ems = new Set(ts.map((t) => t.emirate)).size;
+  return [
+    { id: 'first', icon: 'flag', ar: 'أول طلعة', en: 'First hike', on: hikes.length >= 1, c: '#0F5B3D', bg: '#E4EFE6' },
+    { id: 'dawn', icon: 'sun', ar: 'طلعة فجر', en: 'Dawn hiker', on: hikes.some((h) => new Date(h.startedAt).getHours() < 7), c: '#B3400B', bg: '#FDE6D8' },
+    { id: 'wadi', icon: 'water', ar: 'ولد الوادي', en: 'Wadi explorer', on: ts.some((t) => t.wadi), c: '#1D3557', bg: '#E5ECF4' },
+    { id: 'summit', icon: 'mountain', ar: 'صاحب القمة', en: 'Summiteer', on: ts.some((t) => ['hafit-summit', 'jais-ghaf', 'bg-pond', 'bg-oasisloop'].includes(t.id)), c: '#8A5A00', bg: '#F6EBD3' },
+    { id: 'km10', icon: 'route', ar: '10 كم', en: '10 km', on: km >= 10, c: '#0B6B64', bg: '#DDF1EF' },
+    { id: 'three', icon: 'map', ar: '3 إمارات', en: '3 emirates', on: ems >= 3, c: '#9E2B25', bg: '#F7E3DF' },
+    { id: 'reporter', icon: 'flag', ar: 'أول بلاغ', en: 'First report', on: posts >= 1, c: '#4A4136', bg: '#EFE6D3' },
+    { id: 'guardian', icon: 'shield', ar: 'حارس المسار', en: 'Trail Guardian', on: posts >= 15, c: '#B8862B', bg: '#F6EBD3' },
+    { id: 'all', icon: 'star', ar: 'جواز كامل', en: 'Full passport', on: ems >= 6, c: '#0F5B3D', bg: '#E4EFE6' },
+  ];
+}
+function monthChallenge() {
+  const now = new Date();
+  const n = store.get('hikes', []).filter((h) => { const d = new Date(h.startedAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
+  const month = now.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-AE', { month: 'long' });
+  return { goal: 3, n, month };
+}
+function ring(p, size = 64, color = '#B8862B') {
+  const r = 26, c = 2 * Math.PI * r;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, p))}" transform="rotate(-90 32 32)"/></svg>`;
+}
+
+/* image compression for community photos (kept on the phone) */
+function compressImage(file, max = 1000, q = 0.72) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = rej;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = rej;
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL('image/jpeg', q));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
 const logo = (s = 48) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 40 L18 16 L26 28 L32 20 L44 40 Z" fill="#FFFFFF"/><path d="M18 16 L22 23 L15 23 Z" fill="#7FC29B"/><circle cx="36" cy="11" r="4" fill="#F2C46D"/></svg>`;
 
 /* ---------- weather (Open-Meteo, free, no key) ---------- */
@@ -187,7 +334,7 @@ function statusOf(t) {
   const w = wFor(t);
   if (t.wadi && w?.flood) return { s: 'flood_auto', at: weather.at, by: L('إغلاق تلقائي · المركز الوطني للأرصاد (توقعات)', 'Auto-closed · weather forecast') };
   if (over) return over;
-  const seedPost = SEED_POSTS.find((p) => p.trailId === t.id);
+  const seedPost = SEED_POSTS.find((p) => p.trailId === t.id && !p.example);
   if (seedPost) return { s: 'open', at: seedTime(seedPost), by: seedPost.author };
   return { s: 'open', at: null, by: null };
 }
@@ -283,18 +430,20 @@ const views = {};
 views.welcome = () => ({
   tabs: false,
   html: `<div class="welcome">
-    <div class="art">
+    ${photo(PHOTOS.jais, { eager: true })}<div class="shade"></div>
+    <div class="intro">
       <div class="logo-mark">${logo(60)}</div>
-      <div style="font-size:40px;font-weight:700;line-height:1.1">${L('قِمّة', 'Qimma')}</div>
-      <p style="font-size:16px;color:#D5E6DB;max-width:300px">${L('دليلك ومجتمعك للهايكنق في الإمارات', 'Your guide and community for hiking in the UAE')}</p>
-      <div class="row" style="gap:18px;margin-top:10px;color:#D5E6DB;font-size:13px">
-        <span class="row" style="gap:6px">${ic('shieldCheck', 18)}${L('مسارات مرخّصة', 'Licensed trails')}</span>
-        <span class="row" style="gap:6px">${ic('route', 18)}${L('تتبّع الطلعة', 'Hike tracking')}</span>
-        <span class="row" style="gap:6px">${ic('phone', 18)}${L('طوارئ', 'SOS')}</span>
+      <div class="wordmark">${L('قِمّة', 'Qimma')}</div>
+      <p style="font-size:16px;color:#E7F0EA;max-width:300px">${L('هلا والله! دليلك ومجتمعك للهايكنق في الإمارات', 'Your guide and community for hiking in the UAE')}</p>
+      <div class="row" style="gap:16px;margin-top:6px;color:#E7F0EA;font-size:13px;flex-wrap:wrap;justify-content:center">
+        <span class="row" style="gap:6px">${ic('shieldCheck', 18)}${L('47 مسار رسمي', '47 official trails')}</span>
+        <span class="row" style="gap:6px">${ic('route', 18)}${L('تتبّع بدون إرسال', 'Offline tracking')}</span>
+        <span class="row" style="gap:6px">${ic('community', 18)}${L('مجتمع الهايكرز', 'Hiker community')}</span>
       </div>
     </div>
     <div class="actions">
-      <a class="btn" href="#/onboard">${L('ابدأ وسوّ حسابك', 'Get started')}</a>
+      <div class="sadu anim"></div>
+      <a class="btn" href="#/onboard">${L('يالله نبدأ', "Let's go")}</a>
       <button class="btn ghost" id="guest">${L('تصفّح بدون حساب', 'Browse as guest')}</button>
       <button class="btn link" id="lang" style="align-self:center">${ic('globe', 18)} ${L('English', 'العربية')}</button>
       <p class="tiny muted" style="text-align:center">${L('بالمتابعة توافق على', 'By continuing you agree to the')} <a href="${POLICIES_URL}" target="_blank" rel="noopener">${L('شروط الاستخدام وسياسة الخصوصية', 'Terms of Use and Privacy Policy')}</a></p>
@@ -345,20 +494,55 @@ views.onboard = () => {
 };
 
 /* ----- explore ----- */
+function featuredTrail() {
+  const p = profile() || {};
+  const maxDiff = p.level === 'pro' ? 4 : p.level === 'mid' ? 2 : 1;
+  let list = TRAILS.filter((t) => isUsable(statusOf(t)) && DIFFS.indexOf(t.diff) <= maxDiff && DIFFS.indexOf(t.diff) >= 0 && t.diff !== 'غير محدد');
+  if (p.with === 'family') list = list.filter((t) => t.family);
+  if (!list.length) list = TRAILS;
+  const day = Math.floor(Date.now() / 86400000);
+  return list[day % list.length];
+}
 views.explore = () => {
   const p = profile();
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? L('صباح الخير', 'Good morning') : L('مساء الخير', 'Good evening');
+  const phase = skyPhase();
+  const greet = { dawn: L('صباح الخير', 'Good morning'), day: L('هلا والله', 'Hello'), sunset: L('مساء الخير', 'Good evening'), night: L('مساء النور', 'Good evening') }[phase];
+  const sub = { dawn: L('أحلى وقت للطلعة الحين 🌄', 'Perfect time to hike 🌄'), day: L('وين بتطلع اليوم؟', 'Where are you hiking today?'), sunset: L('خطط لطلعة بكرة الصبح', "Plan tomorrow morning's hike"), night: L('ارتاح، وخطط لطلعة الفجر', 'Rest up and plan a dawn hike') }[phase];
+  const ft = featuredTrail();
   return {
     tab: 'explore',
     html: `<main class="screen">
-      ${topbar({ title: `${greet}${p?.name && !p.guest ? `، ${esc(p.name)}` : ''}`, sub: L('وين بتطلع اليوم؟', 'Where are you hiking today?') })}
+      <section class="sky">${skyArt(phase)}${phase !== 'night' ? falconSvg(phase === 'day' ? '#3A2E20' : '#2A1E1A') : ''}
+        <div class="content">
+          <div class="row between"><span class="kufi" style="font-size:20px;opacity:.95">${L('قِمّة', 'Qimma')}</span><a class="sos-btn" href="#/emergency" aria-label="${L('الطوارئ', 'Emergency')}">${ic('phone', 16, 2.2)} SOS</a></div>
+          <h1>${greet}${p?.name && !p.guest ? `، ${esc(p.name)}` : ''}</h1>
+          <span class="sub">${sub}</span>
+        </div>
+      </section>
+      <a class="gauge-card press" href="#/trail/${ft.id}" style="text-decoration:none;color:inherit" id="gaugeCard"></a>
       <div id="alerts" class="stack"></div>
       ${activeHikeBanner()}
+      <a class="featured press" href="#/trail/${ft.id}">
+        ${photo(photoFor(ft))}<div class="shade"></div>
+        <div class="body">
+          <span class="tag">${ic('sparkle', 14)} ${L('طلعة اليوم', "Today's pick")}</span>
+          <h2>${esc(ft.name)}</h2>
+          <span class="small" style="opacity:.9">${esc(ft.area)} · ${esc(emName(ft.emirate))} · ${esc(ft.dist)}</span>
+          <div class="badges">${diffBadge(ft.diff)}${ft.family ? `<span class="badge" style="background:rgba(255,255,255,.2);color:#fff">${L('عائلي', 'Family')}</span>` : ''}</div>
+        </div>
+      </a>
+      <section class="stack">
+        <div class="row between"><h2>${L('اكتشف الإمارات', 'Explore the Emirates')}</h2><span class="tiny muted">${L('اسحب ←', 'Swipe →')}</span></div>
+        <div class="carousel" id="regions">${REGIONS.map((r) => `<button class="region press" data-region="${r.emirate}" aria-pressed="${filters.emirate === r.emirate}">
+            ${photo(PHOTOS[r.photo])}<div class="shade"></div>
+            <div class="lbl"><b>${esc(emName(r.emirate))}</b><span class="tiny">${L(r.tag, r.tagEn)} · ${TRAILS.filter((t) => t.emirate === r.emirate).length} ${L('مسار', 'trails')}</span></div>
+          </button>`).join('')}</div>
+      </section>
+      <div class="sadu thin"></div>
       <div class="search">${ic('search', 20)}<input class="input" id="q" type="search" placeholder="${L('دوّر على مسار أو منطقة', 'Search a trail or area')}" value="${esc(filters.q)}" aria-label="${L('بحث', 'Search')}"></div>
       <div id="chips" class="stack">${filterChips()}</div>
       <div class="row between"><h2 id="count"></h2><button class="btn link small" id="clear">${L('مسح الفلاتر', 'Clear filters')}</button></div>
-      <div id="list" class="stack" style="gap:10px"></div>
+      <div id="list" class="stack stagger" style="gap:10px"></div>
     </main>`,
     mount() {
       const draw = () => {
@@ -367,12 +551,22 @@ views.explore = () => {
         $('#list').innerHTML = list.length ? list.map(trailCard).join('') : `<div class="empty">${ic('search', 32)}<p>${L('ما في مسارات بهالفلاتر', 'No trails match these filters')}</p></div>`;
         $('#chips').innerHTML = filterChips();
         bindFilters($('#chips'), draw);
+        $$('[data-region]').forEach((b) => b.setAttribute('aria-pressed', filters.emirate === b.dataset.region));
       };
+      const drawGauge = () => {
+        const sc = scoreFor(ft), lab = scoreLabel(sc.s), w = wFor(ft);
+        $('#gaugeCard').innerHTML = `${gauge(sc.s)}<div class="stack" style="gap:2px;flex:1;min-width:0">
+          <span class="tiny muted">${L('مؤشر الطلعة الحين', 'Hike index now')} · ${esc(zoneFor(ft).name)}</span>
+          <span class="row" style="gap:8px"><span class="score num" style="color:${lab.c}">${sc.s}</span><b style="color:${lab.c}">${lab.t}</b></span>
+          <span class="tiny muted">${w?.temp != null ? `${Math.round(w.temp)}° · ` : ''}${sc.why.length ? sc.why.join('، ') : L('الجو مناسب', 'Conditions look good')}</span>
+        </div>`;
+        animateGauges();
+      };
+      $$('[data-region]').forEach((b) => b.onclick = () => { haptic(); filters.emirate = filters.emirate === b.dataset.region ? '' : b.dataset.region; saveFilters(); draw(); $('#count').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       $('#q').oninput = (e) => { filters.q = e.target.value; saveFilters(); draw(); };
       $('#clear').onclick = () => { filters = { q: '', emirate: '', diff: '', family: false, guided: false }; saveFilters(); $('#q').value = ''; draw(); };
-      draw();
-      drawAlerts();
-      loadWeather().then(() => { if (current === 'explore') { drawAlerts(); draw(); } });
+      draw(); drawAlerts(); drawGauge();
+      loadWeather().then(() => { if (current === 'explore') { drawAlerts(); drawGauge(); } });
     },
   };
 };
@@ -395,10 +589,6 @@ function drawAlerts() {
   const maxNow = hot.length ? Math.max(...hot) : null;
   if (maxNow != null && maxNow >= 35) {
     out.push(`<div class="banner heat" role="alert"><span class="ic">${ic('sun')}</span><div class="stack" style="gap:2px"><b>${L(`الحرارة عالية: ${Math.round(maxNow)}° الحين`, `High heat: ${Math.round(maxNow)}° now`)}</b><span class="small">${L('ما ننصح بالطلعة الحين. أفضل وقت قبل 10 الصبح.', 'Not recommended now. Best before 10 AM.')}</span></div></div>`);
-  } else {
-    const h = new Date().getHours();
-    const tip = h >= 14 && h < 16 ? L('مسارات كثيرة تمنع الدخول من 2 لين 4 العصر.', 'Many trails restrict entry 2–4 PM.') : L('أفضل وقت للطلعة قبل 10 الصبح. خذ 3 لتر ماء لكل شخص.', 'Best time is before 10 AM. Carry 3 L of water per person.');
-    out.push(`<div class="banner info"><span class="ic">${ic('water')}</span><div class="stack" style="gap:2px"><b>${maxNow != null ? L(`الجو الحين ${Math.round(maxNow)}° في الجبال`, `${Math.round(maxNow)}° in the mountains now`) : L('نصيحة اليوم', 'Tip of the day')}</b><span class="small">${tip}</span></div></div>`);
   }
   el.innerHTML = out.join('');
 }
@@ -458,6 +648,19 @@ views.map = () => ({
 });
 
 /* ----- trail detail ----- */
+function fitFor(t) {
+  const p = profile() || {};
+  const d = DIFFS.indexOf(t.diff);
+  if (t.diff === 'غير محدد' || d < 0) return { pos: 50, t: L('ما في تصنيف رسمي للصعوبة، اسأل قبل تطلع', 'No official rating, ask before you go'), c: '#7A6E5F' };
+  const lvl = { beginner: 0, mid: 1, pro: 2 }[p.level] ?? 0;
+  const pos = 6 + (d / 4) * 88;
+  if (p.with === 'family' && !t.family) return { pos, t: L('مب مناسب للأطفال، اختار مسار عائلي', 'Not suited to kids, choose a family trail'), c: '#B91C1C' };
+  const gap = d - [1, 2, 4][lvl];
+  if (gap <= -1 || (gap === 0 && lvl < 2)) return { pos, t: L('يناسبك 👌 يالله توكّل', 'A good fit for you 👌'), c: '#1E6B3F' };
+  if (gap === 0) return { pos, t: L('يناسبك، بس خذ احتياطاتك', 'A fit, but take precautions'), c: '#0B6B64' };
+  if (gap === 1) return { pos, t: L('تحدي حلو، خذ معك أحد عنده خبرة', 'A real challenge, go with someone experienced'), c: '#B7791F' };
+  return { pos, t: L('صعب عليك الحين، جرّب مسار أسهل أول', 'Too hard for now, try an easier one first'), c: '#B91C1C' };
+}
 views.trail = (id) => {
   const t = trailById(id);
   if (!t) return views.notfound();
@@ -470,10 +673,13 @@ views.trail = (id) => {
   const verified = !/غير مؤكد|غير ممهد/.test(t.authority);
   const posts = allPosts().filter((p) => p.trailId === id).slice(0, 3);
   const s = STATUS[st.s] || STATUS.open;
+  const fit = fitFor(t);
+  const sc = scoreFor(t), lab = scoreLabel(sc.s);
+  const ph = photoFor(t);
   return {
     tabs: false,
     html: `<main class="screen no-tabs">
-      <div class="hero">${mountainArt(TRAILS.indexOf(t))}
+      <div class="hero">${photo(ph, { eager: true, credit: true })}<div class="shade"></div>
         <div class="bar">
           <a class="icon-btn" href="#/explore" aria-label="${L('رجوع', 'Back')}" style="border:0"><span class="flip">${ic('back')}</span></a>
           <div class="row">
@@ -485,17 +691,18 @@ views.trail = (id) => {
       <div class="sheet">
         <div class="stack">
           <h1>${esc(t.name)}</h1>
-          <p class="muted">${esc(t.area)} · ${esc(emName(t.emirate))}</p>
+          <p class="muted">${esc(t.area)} · ${esc(emName(t.emirate))} <span class="tiny">· ${L('الصورة من منطقة', 'Photo of the area')} ${esc(ph.place)}</span></p>
           <div class="badges">
-            ${verified ? `<span class="badge" style="background:var(--green-soft);color:var(--green)">${ic('shieldCheck', 14, 2)} ${L('موثّق من', 'Verified by')} ${esc(t.authority)}</span>` : `<span class="badge" style="background:#ECEEEC;color:#5B6660">${L('غير موثّق رسمياً', 'Not officially verified')}</span>`}
+            ${verified ? `<span class="badge" style="background:var(--green-soft);color:var(--green)">${ic('shieldCheck', 14, 2)} ${L('موثّق من', 'Verified by')} ${esc(t.authority)}</span>` : `<span class="badge" style="background:#EFE6D3;color:#7A6E5F">${L('غير موثّق رسمياً', 'Not officially verified')}</span>`}
             ${diffBadge(t.diff)}
-            ${t.family ? `<span class="badge" style="background:#F1F3F1;color:#3E4943">${ic('family', 14)} ${L('عائلي', 'Family')}</span>` : ''}
+            ${t.family ? `<span class="badge" style="background:#F1EADB;color:#4A4136">${ic('family', 14)} ${L('عائلي', 'Family')}</span>` : ''}
+            ${t.wadi ? `<span class="badge" style="background:var(--blue-soft);color:var(--blue)">${ic('water', 14)} ${L('وادي', 'Wadi')}</span>` : ''}
           </div>
         </div>
 
-        <section class="card tight" style="border:1px solid ${s.bg}" aria-label="${L('حالة المسار', 'Trail status')}">
+        <section class="card tight" style="border:1.5px solid ${s.bg}" aria-label="${L('حالة المسار', 'Trail status')}">
           <div class="row">
-            <span class="avatar" style="background:${s.bg};color:${s.c};border-radius:20px">${ic(st.s.startsWith('flood') ? 'wave' : st.s === 'open' ? 'shieldCheck' : st.s === 'maintenance' ? 'tool' : 'ban', 20)}</span>
+            <span class="avatar" style="background:${s.bg};color:${s.c};border-radius:21px">${ic(st.s.startsWith('flood') ? 'wave' : st.s === 'open' ? 'shieldCheck' : st.s === 'maintenance' ? 'tool' : 'ban', 20)}</span>
             <div class="grow stack" style="gap:0">
               <b style="color:${s.c}">${L(s.ar, s.en)}${st.s === 'open' ? L(' · الحالة جيدة', ' · good condition') : ''}</b>
               <span class="tiny muted">${st.at ? `${L('آخر تحديث', 'Updated')} ${ago(st.at)}${st.by ? ` · ${esc(st.by)}` : ''}` : L('ما في تحديثات من المجتمع للحين. كن أول واحد!', 'No community updates yet. Be the first!')}</span>
@@ -503,52 +710,70 @@ views.trail = (id) => {
           </div>
         </section>
 
-        ${w ? `<div class="grid3">
-          <div class="stat"><b class="num">${w.temp != null ? Math.round(w.temp) + '°' : '–'}</b><span>${L('الحرارة الحين', 'Temp now')}</span></div>
-          <div class="stat"><b class="num">${w.rainProb != null ? w.rainProb + '%' : '–'}</b><span>${L('احتمال مطر', 'Rain chance')}</span></div>
-          <div class="stat"><b class="num">${fmtTime(sunsetFor(t))}</b><span>${L('الغروب', 'Sunset')}</span></div>
-        </div>` : ''}
+        <section class="card">
+          <div class="row between"><h2>${L('يناسبني؟', 'Is it for me?')}</h2>${(profile() || {}).level ? '' : `<a class="tiny" href="#/onboard">${L('حدد مستواك', 'Set your level')}</a>`}</div>
+          <div class="meter" role="img" aria-label="${esc(fit.t)}"><span class="knob" id="knob" style="inset-inline-start:0%"></span></div>
+          <div class="row between tiny muted"><span>${L('سهل', 'Easy')}</span><span>${L('متوسط', 'Moderate')}</span><span>${L('صعب جداً', 'Very hard')}</span></div>
+          <b style="color:${fit.c}">${fit.t}</b>
+        </section>
+
+        <section class="card" style="flex-direction:row;align-items:center;gap:14px">
+          ${gauge(sc.s, 96)}
+          <div class="stack" style="gap:2px;flex:1;min-width:0">
+            <span class="tiny muted">${L('مؤشر الطلعة الحين', 'Hike index now')}</span>
+            <span class="row" style="gap:8px"><span class="kufi num" style="font-size:26px;font-weight:700;color:${lab.c}">${sc.s}</span><b style="color:${lab.c}">${lab.t}</b></span>
+            <span class="tiny muted">${w ? `${w.temp != null ? Math.round(w.temp) + '° · ' : ''}${L('مطر', 'Rain')} ${w.rainProb ?? 0}% · ${L('الغروب', 'Sunset')} ${fmtTime(sunsetFor(t))}` : L('بيانات الطقس تنحمل…', 'Loading weather…')}</span>
+          </div>
+        </section>
 
         <section class="card">
           <h2>${L('معلومات المسار', 'Trail info')}</h2>
           ${[['clock', L('المسافة / المدة', 'Distance / time'), t.dist], ['family', L('يناسب', 'Suitable for'), t.audience], ['flag', L('التصاريح والرسوم', 'Permits & fees'), t.fees], ['shield', L('الجهة', 'Authority'), t.authority]]
-            .map(([i, k, v]) => `<div class="row" style="align-items:flex-start"><span class="muted" style="margin-top:2px">${ic(i, 18)}</span><div class="stack" style="gap:0"><span class="tiny muted">${k}</span><span>${esc(v)}</span></div></div>`).join('')}
-          ${t.notes ? `<p class="small" style="background:var(--bg);border-radius:12px;padding:10px 12px">${esc(t.notes)}</p>` : ''}
+            .map(([i, k, v]) => `<div class="row" style="align-items:flex-start"><span style="margin-top:2px;color:var(--gold)">${ic(i, 18)}</span><div class="stack" style="gap:0"><span class="tiny muted">${k}</span><span>${esc(v)}</span></div></div>`).join('')}
+          ${t.notes ? `<p class="small" style="background:var(--gold-soft);border-radius:12px;padding:10px 12px">💡 ${esc(t.notes)}</p>` : ''}
           <a class="small" href="${esc(t.src)}" target="_blank" rel="noopener">${L('المصدر', 'Source')} ↗</a>
         </section>
 
         <div class="grid2">
           <a class="btn ghost" href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}" target="_blank" rel="noopener">${ic('route', 18)} ${L('الاتجاهات', 'Directions')}</a>
-          <a class="btn ghost" href="#/report/${t.id}">${ic('flag', 18)} ${L('بلّغ عن المسار', 'Report')}</a>
+          <a class="btn ghost" href="#/report/${t.id}">${ic('camera', 18)} ${L('شارك أو بلّغ', 'Share or report')}</a>
         </div>
         ${isUsable(st)
-          ? `<a class="btn" href="#/plan/${t.id}" style="min-height:56px;font-size:16px">${ic('route', 20)} ${L('خطّط وابدأ الطلعة', 'Plan & start hike')}</a>`
+          ? `<a class="btn" href="#/plan/${t.id}" style="min-height:58px;font-size:17px">${ic('route', 20)} ${L('خطّط وابدأ الطلعة', 'Plan & start hike')}</a>`
           : `<div class="banner flood"><span class="ic">${ic('ban')}</span><div class="stack" style="gap:4px"><b>${L('المسار مسكّر حالياً', 'This trail is currently closed')}</b><span class="small" style="color:#D6E2F2">${L('اختار مسار مفتوح قريب من الخريطة.', 'Pick an open trail nearby on the map.')}</span><a class="btn white small" href="#/map" style="align-self:flex-start;margin-top:4px">${L('شوف المسارات المفتوحة', 'See open trails')}</a></div></div>`}
 
         <section class="stack">
-          <div class="row between"><h2>${L('آخر التحديثات', 'Latest updates')}</h2><a class="small" href="#/community">${L('الكل', 'All')}</a></div>
-          ${posts.length ? posts.map(postCard).join('') : `<p class="small muted">${L('ما في بلاغات عن هالمسار.', 'No reports for this trail.')}</p>`}
+          <div class="row between"><h2>${L('من المجتمع', 'From the community')}</h2><a class="small" href="#/community">${L('الكل', 'All')}</a></div>
+          ${posts.length ? posts.map(postCard).join('') : `<p class="small muted">${L('ما في منشورات عن هالمسار. شارك صورة من طلعتك!', 'No posts yet. Share a photo from your hike!')}</p>`}
         </section>
 
         <section class="card">
-          <div class="row between"><h2>${L('التقييمات', 'Reviews')}</h2>${avg ? `<span class="row" style="gap:4px;color:#B98500">${icFill('star', 18)}<b class="num" style="color:var(--ink)">${avg}</b><span class="small muted">(${reviews.length})</span></span>` : ''}</div>
-          ${reviews.length ? reviews.slice(-5).reverse().map((r) => `<div class="stack" style="gap:2px;border-top:1px solid #EEF1EE;padding-top:10px"><div class="row between"><b class="small">${esc(r.name)}</b><span class="tiny muted">${ago(r.at)}</span></div><span style="color:#E0A100">${'★'.repeat(r.stars)}<span style="color:#D6D9D6">${'★'.repeat(5 - r.stars)}</span></span>${r.text ? `<p class="small">${esc(r.text)}</p>` : ''}</div>`).join('') : `<p class="small muted">${hiked ? L('خلّصت هالمسار، قيّمه من صفحة نهاية الطلعة.', 'You have hiked this, rate it from your hike summary.') : L('التقييم متاح بس للي خلّصوا المسار، عشان تكون التقييمات صادقة.', 'Only hikers who finished the trail can review it.')}</p>`}
+          <div class="row between"><h2>${L('التقييمات', 'Reviews')}</h2>${avg ? `<span class="row" style="gap:4px;color:var(--gold)">${icFill('star', 18)}<b class="num" style="color:var(--ink)">${avg}</b><span class="small muted">(${reviews.length})</span></span>` : ''}</div>
+          ${reviews.length ? reviews.slice(-5).reverse().map((r) => `<div class="stack" style="gap:2px;border-top:1px solid #F0E8D9;padding-top:10px"><div class="row between"><b class="small">${esc(r.name)}</b><span class="tiny muted">${ago(r.at)}</span></div><span style="color:var(--gold)">${'★'.repeat(r.stars)}<span style="color:#DCD3C2">${'★'.repeat(5 - r.stars)}</span></span>${r.text ? `<p class="small">${esc(r.text)}</p>` : ''}</div>`).join('') : `<p class="small muted">${hiked ? L('خلّصت هالمسار، قيّمه من صفحة نهاية الطلعة.', 'You have hiked this, rate it from your hike summary.') : L('التقييم متاح بس للي خلّصوا المسار، عشان تكون التقييمات صادقة.', 'Only hikers who finished the trail can review it.')}</p>`}
         </section>
       </div>
     </main>`,
     mount() {
+      requestAnimationFrame(() => setTimeout(() => { const k = $('#knob'); if (k) k.style.insetInlineStart = fit.pos + '%'; }, 80));
+      animateGauges();
+      const heroPh = $('.hero .ph');
+      const onScroll = () => { if (heroPh) heroPh.style.transform = `translateY(${Math.min(120, window.scrollY * 0.35)}px) scale(${1 + Math.min(0.15, window.scrollY / 1500)})`; };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      this._off = () => window.removeEventListener('scroll', onScroll);
       $('#save').onclick = () => {
+        haptic();
         let sv = store.get('saved', []);
         sv = sv.includes(id) ? sv.filter((x) => x !== id) : [...sv, id];
-        store.set('saved', sv); toast(sv.includes(id) ? L('انحفظ المسار', 'Trail saved') : L('انشال من المحفوظات', 'Removed from saved')); render();
+        store.set('saved', sv); toast(sv.includes(id) ? L('انحفظ المسار 🔖', 'Trail saved 🔖') : L('انشال من المحفوظات', 'Removed from saved')); render();
       };
       $('#share').onclick = async () => {
         const text = `${t.name} – ${t.area}\n${L('صعوبة', 'Difficulty')}: ${t.diff}\nhttps://www.google.com/maps?q=${t.lat},${t.lng}\n#قمة #طلعة`;
         try { if (navigator.share) await navigator.share({ title: t.name, text, url: location.href }); else { await navigator.clipboard.writeText(text); toast(L('انسخ الرابط', 'Copied')); } } catch {}
       };
       bindPostActions();
-      loadWeather().then((w) => { if (w && current === 'trail' && !$('.grid3')) render(); });
+      loadWeather().then((wx) => { if (wx && current === 'trail' && !w) render(); });
     },
+    unmount() { this._off?.(); },
   };
 };
 
@@ -741,36 +966,44 @@ views.done = (hid) => {
   if (!h) return views.notfound();
   const t = trailById(h.trailId);
   const p = profile() || {};
+  const firstInEmirate = store.get('hikes', []).filter((x) => trailById(x.trailId)?.emirate === t.emirate)[0]?.id === h.id;
   let stars = 0;
   return {
     tabs: false,
     html: `<main class="screen no-tabs">
-      <div class="stack" style="align-items:center;text-align:center;padding-top:24px;gap:10px">
-        <div class="logo-mark" style="background:var(--green)">${logo(56)}</div>
-        <h1>${L('عاش! خلّصت الطلعة', 'Well done! Hike complete')}</h1>
-        <p class="muted">${esc(t.name)}</p>
+      <div class="featured" style="min-height:250px">${photo(photoFor(t), { eager: true })}<div class="shade"></div>
+        <div class="body" style="min-height:250px;align-items:center;text-align:center">
+          <span class="tag">${ic('sparkle', 14)} ${L('كفو عليك!', 'Well done!')}</span>
+          <h2 style="font-size:26px">${L('خلّصت الطلعة', 'Hike complete')}</h2>
+          <span class="small" style="opacity:.9">${esc(t.name)}</span>
+        </div>
       </div>
-      <div class="grid3">
-        <div class="stat"><b class="num">${fmtKm(h.dist)}</b><span>${L('المسافة', 'Distance')}</span></div>
-        <div class="stat"><b class="num">${fmtDur(h.duration)}</b><span>${L('الوقت', 'Time')}</span></div>
-        <div class="stat"><b class="num">${store.get('hikes', []).length}</b><span>${L('طلعاتك', 'Your hikes')}</span></div>
+      <div class="grid3 stagger">
+        <div class="stat"><b class="num kufi">${fmtKm(h.dist)}</b><span>${L('المسافة', 'Distance')}</span></div>
+        <div class="stat"><b class="num kufi">${fmtDur(h.duration)}</b><span>${L('الوقت', 'Time')}</span></div>
+        <div class="stat"><b class="num kufi">${store.get('hikes', []).length}</b><span>${L('طلعاتك', 'Your hikes')}</span></div>
       </div>
+      ${firstInEmirate ? `<a href="#/profile" class="passport press" style="text-decoration:none;flex-direction:row;align-items:center;gap:14px">
+        <span class="stamp on" style="width:72px;flex-shrink:0">${ic('fort', 22)}<span>${esc(emName(t.emirate))}</span></span>
+        <div class="stack" style="gap:2px"><b class="kufi" style="font-size:18px">${L('ختم جديد في جوازك!', 'New passport stamp!')}</b><span class="small">${L(`أول طلعة لك في ${t.emirate}. شوف جواز قِمّة`, `Your first hike in ${emName(t.emirate)}. See your Qimma passport`)}</span></div>
+      </a>` : ''}
       <section class="card">
         <h2>${L('قيّم المسار', 'Rate the trail')}</h2>
         <div class="stars" role="radiogroup" aria-label="${L('التقييم', 'Rating')}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-s="${n}" role="radio" aria-checked="false" aria-label="${n}">${icFill('star', 34)}</button>`).join('')}</div>
         <textarea class="input" id="rv" placeholder="${L('كيف كانت الطلعة؟ أي شي يفيد غيرك (الزحمة، الماء، العلامات…)', 'How was it? Anything useful for others (crowds, water, signs…)')}"></textarea>
         <button class="btn" id="saveRv">${L('نشر التقييم', 'Post review')}</button>
       </section>
-      <a class="btn ghost" href="#/report/${t.id}">${ic('flag', 18)} ${L('حدّث حالة المسار للناس', 'Update trail status for others')}</a>
+      <a class="btn gold" href="#/report/${t.id}?type=photo">${ic('camera', 18)} ${L('شارك صورة من طلعتك', 'Share a photo from your hike')}</a>
       <a class="btn link" href="#/explore" style="align-self:center">${L('رجوع للرئيسية', 'Back to home')}</a>
     </main>`,
     mount() {
-      $$('.stars button').forEach((b) => b.onclick = () => { stars = +b.dataset.s; $$('.stars button').forEach((x) => { const on = +x.dataset.s <= stars; x.classList.toggle('on', on); x.setAttribute('aria-checked', +x.dataset.s === stars); }); });
+      confetti(); haptic([20, 40, 20]);
+      $$('.stars button').forEach((b) => b.onclick = () => { haptic(); stars = +b.dataset.s; $$('.stars button').forEach((x) => { const on = +x.dataset.s <= stars; x.classList.toggle('on', on); x.setAttribute('aria-checked', +x.dataset.s === stars); }); });
       $('#saveRv').onclick = () => {
         if (!stars) return toast(L('اختار عدد النجوم', 'Choose a star rating'));
         const r = store.get('reviews', []);
         r.push({ id: uid(), trailId: t.id, stars, text: $('#rv').value.trim().slice(0, 600), name: p.name || L('هايكر', 'Hiker'), at: Date.now() });
-        store.set('reviews', r); toast(L('شكراً! انضاف تقييمك', 'Thanks! Review added'));
+        store.set('reviews', r); toast(L('ما قصّرت! انضاف تقييمك', 'Thanks! Review added'));
         location.hash = `#/trail/${t.id}`;
       };
     },
@@ -779,95 +1012,146 @@ views.done = (hid) => {
 
 /* ----- community ----- */
 let commTab = 'all';
+const REACTS = [['fire', '🔥', 'يحمّس', 'Fire'], ['clap', '👏', 'كفو', 'Kafu'], ['heart', '❤️', 'حبيته', 'Love']];
 function postCard(p) {
   const t = trailById(p.trailId);
-  const type = REPORT_TYPES.find((x) => x.id === p.type) || REPORT_TYPES[7];
+  const type = REPORT_TYPES.find((x) => x.id === p.type) || REPORT_TYPES[REPORT_TYPES.length - 2];
   const initials = (p.author || '?').trim()[0];
-  return `<article class="post ${p.official ? 'official' : ''}">
+  const myR = store.get('reacts', {})[p.id] || {};
+  const img = p.photoData ? { data: p.photoData, place: t?.name } : p.photo ? PHOTOS[p.photo] : null;
+  const isPhoto = p.type === 'photo';
+  return `<article class="post ${p.team ? 'team' : ''}">
     <div class="row">
-      <span class="avatar" style="background:${p.official ? 'var(--green)' : '#ECEEEC'};color:${p.official ? '#fff' : 'var(--ink)'}">${p.official ? ic('shieldCheck', 20) : esc(initials)}</span>
+      <span class="avatar" style="background:${p.team ? 'var(--green)' : 'var(--gold-soft)'};color:${p.team ? '#fff' : 'var(--gold)'}">${p.team ? logo(26) : esc(initials)}</span>
       <div class="grow stack" style="gap:0;min-width:0">
-        <span class="small" style="font-weight:600">${esc(p.author)}${p.level ? ` <span class="badge" style="background:#FFF1D6;color:#8A5A00;padding:1px 6px">${levelName(p.level)}</span>` : ''}</span>
+        <span class="small" style="font-weight:700">${esc(p.author)}${p.level ? ` <span class="badge" style="background:#F6EBD3;color:#8A5A00;padding:1px 6px">${levelName(p.level)}</span>` : ''}</span>
         <span class="tiny muted">${ago(p.at)}${t ? ` · <a href="#/trail/${t.id}">${esc(t.name)}</a>` : ''}</span>
       </div>
-      <span class="badge" style="background:${p.official ? 'var(--green-soft)' : '#F1F3F1'};color:${p.official ? 'var(--green)' : '#3E4943'}">${p.official ? L('رسمي', 'Official') : L(type.ar, type.en)}</span>
+      ${isPhoto ? '' : `<span class="badge" style="background:${p.team ? 'var(--gold-soft)' : '#F1EADB'};color:${p.team ? '#8A5A00' : '#4A4136'}">${L(type.ar, type.en)}</span>`}
     </div>
+    ${img ? photo(img, { cls: 'photo', credit: !!img.by }) : ''}
     <p>${esc(p.text)}</p>
-    <div class="row between">
-      <span class="tiny muted">${p.confirms ? L(`${p.confirms} أكّدوا`, `${p.confirms} confirmed`) : ''}${p.mine ? ` · ${L('بلاغك', 'Your report')}` : ''}</span>
-      ${p.mine ? '' : `<button class="btn ghost small" data-confirm="${p.id}" aria-pressed="${p.confirmed}" style="${p.confirmed ? 'background:var(--green-soft);border-color:var(--green);color:var(--green)' : ''}">${ic('check', 16)} ${p.confirmed ? L('أكّدت', 'Confirmed') : L('أكّد', 'Confirm')}</button>`}
+    <div class="row between" style="flex-wrap:wrap;gap:8px">
+      <div class="reacts">${REACTS.map(([k, e, ar, en]) => { const n = (p.reacts?.[k] || 0) + (myR[k] ? 1 : 0); return `<button class="react" data-react="${p.id}" data-k="${k}" aria-pressed="${!!myR[k]}" aria-label="${L(ar, en)}">${e} <span>${n || L(ar, en)}</span></button>`; }).join('')}</div>
+      ${isPhoto || p.mine || p.type === 'tip' ? '' : `<button class="btn ghost small" data-confirm="${p.id}" aria-pressed="${p.confirmed}" style="${p.confirmed ? 'background:var(--green-soft);border-color:var(--green);color:var(--green)' : ''}">${ic('check', 16)} ${p.confirmed ? L('أكّدت', 'Confirmed') : L('أكّد', 'Confirm')} · ${p.confirms}</button>`}
     </div>
   </article>`;
 }
 function bindPostActions() {
   $$('[data-confirm]').forEach((b) => b.onclick = () => {
+    haptic();
     const c = store.get('confirms', {});
     if (c[b.dataset.confirm]) delete c[b.dataset.confirm]; else c[b.dataset.confirm] = Date.now();
     store.set('confirms', c); render();
   });
+  $$('[data-react]').forEach((b) => b.onclick = () => {
+    haptic(8);
+    const r = store.get('reacts', {}); const id = b.dataset.react, k = b.dataset.k;
+    r[id] = r[id] || {}; r[id][k] = !r[id][k]; store.set('reacts', r);
+    const on = r[id][k];
+    const post = allPosts().find((x) => x.id === id);
+    const n = (post?.reacts?.[k] || 0) + (on ? 1 : 0);
+    const r0 = REACTS.find((x) => x[0] === k);
+    b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = n || L(r0[2], r0[3]);
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  });
 }
 views.community = () => {
   const posts = allPosts();
-  const tabs = [['all', L('الكل', 'All')], ['official', L('رسمي', 'Official')], ['reports', L('بلاغات', 'Reports')], ['suggestions', L('اقتراحات', 'Suggestions')]];
-  const shown = posts.filter((p) => commTab === 'all' || (commTab === 'official' && p.official) || (commTab === 'reports' && !p.official && p.type !== 'suggestion') || (commTab === 'suggestions' && p.type === 'suggestion'));
+  const tabs = [['all', L('الكل', 'All')], ['photos', L('📸 الصور', '📸 Photos')], ['reports', L('بلاغات', 'Reports')], ['suggestions', L('اقتراحات', 'Ideas')], ['team', L('فريق قِمّة', 'Qimma team')]];
+  const shown = posts.filter((p) => commTab === 'all' || (commTab === 'team' && p.team) || (commTab === 'photos' && (p.type === 'photo' || p.photoData || p.photo)) || (commTab === 'reports' && !['photo', 'suggestion', 'tip'].includes(p.type)) || (commTab === 'suggestions' && p.type === 'suggestion'));
+  const ch = monthChallenge();
+  const lvl = reporterLevel(store.get('posts', []).length);
   return {
     tab: 'community',
     html: `<main class="screen">
-      ${topbar({ title: L('تحديثات المسارات', 'Trail updates'), sub: L('من الجهات الرسمية والمجتمع', 'From authorities and the community') })}
+      ${topbar({ title: L('المجتمع', 'Community'), sub: L('صور الطلعات وحالة المسارات أول بأول', 'Hike photos and live trail conditions') })}
+      <div class="challenge">
+        <div style="position:relative;display:flex;align-items:center;justify-content:center">${ring(ch.n / ch.goal)}<b class="kufi" style="position:absolute;font-size:18px">${Math.min(ch.n, ch.goal)}/${ch.goal}</b></div>
+        <div class="stack" style="gap:2px;flex:1">
+          <span class="tiny" style="color:#F2C46D">${L('تحدي', 'Challenge')} ${esc(ch.month)}</span>
+          <b class="kufi" style="font-size:18px">${L('3 طلعات هالشهر', '3 hikes this month')}</b>
+          <span class="small" style="color:#C9D3CD">${ch.n >= ch.goal ? L('كفو! خلّصت التحدي 🏅', 'Done! Challenge complete 🏅') : L(`باقي لك ${ch.goal - ch.n} وتحصل على شارة الشهر`, `${ch.goal - ch.n} to go for the monthly badge`)}</span>
+        </div>
+      </div>
+      <a href="#/profile" class="card tight press" style="flex-direction:row;align-items:center;gap:12px;text-decoration:none;color:inherit;background:var(--gold-soft)">
+        <span class="avatar" style="background:#fff;color:var(--gold)">${ic('shield', 20)}</span>
+        <div class="grow stack" style="gap:2px"><b class="small">${L('مستواك', 'Your level')}: ${L(lvl.ar, lvl.en)}</b><div class="progress" style="background:#EADBBC"><div style="width:${Math.min(100, (store.get('posts', []).length / 15) * 100)}%;background:var(--gold)"></div></div><span class="tiny muted">${L('كل بلاغ أو صورة تقرّبك من «حارس المسار»', 'Every post brings you closer to Trail Guardian')}</span></div>
+      </a>
       <div class="chips" role="tablist">${tabs.map(([k, l]) => `<button class="chip" role="tab" data-tab="${k}" aria-pressed="${commTab === k}" aria-selected="${commTab === k}">${l}</button>`).join('')}</div>
-      <div class="stack" style="gap:10px">${shown.length ? shown.map(postCard).join('') : `<div class="empty">${ic('msg', 32)}<p>${L('ما في شي هنا للحين', 'Nothing here yet')}</p></div>`}</div>
-      <p class="tiny muted" style="text-align:center">${L('نسخة تجريبية: بلاغاتك تنحفظ على جوالك. المزامنة بين كل المستخدمين بتنضاف مع السيرفر.', 'Beta: your reports are saved on your phone. Syncing between users comes with the server.')}</p>
-      <a class="fab" href="#/report">${ic('plus', 20)} ${L('بلّغ أو اقترح', 'Report or suggest')}</a>
+      <div class="stack stagger" style="gap:12px">${shown.length ? shown.map(postCard).join('') : `<div class="empty">${ic('camera', 32)}<p>${L('ما في شي هنا للحين. كن أول واحد يشارك!', 'Nothing here yet. Be the first to share!')}</p></div>`}</div>
+      <p class="tiny muted" style="text-align:center">${L('نسخة تجريبية: منشوراتك وصورك تنحفظ على جوالك. المشاركة مع كل المستخدمين بتنضاف مع السيرفر.', 'Beta: your posts and photos are saved on your phone. Sharing with everyone comes with the server.')}</p>
+      <a class="fab press" href="#/report">${ic('camera', 20)} ${L('شارك', 'Share')}</a>
     </main>`,
     mount() {
-      $$('[data-tab]').forEach((b) => b.onclick = () => { commTab = b.dataset.tab; render(); });
+      $$('[data-tab]').forEach((b) => b.onclick = () => { haptic(); commTab = b.dataset.tab; render(); });
       bindPostActions();
     },
   };
 };
 
-/* ----- report ----- */
-views.report = (trailId) => {
+/* ----- share / report ----- */
+views.report = (arg) => {
   const p = profile();
+  const [trailId, qs] = String(arg || '').split('?');
+  const presetType = new URLSearchParams(qs || '').get('type') || '';
   if (!p || p.guest) {
     return {
       tabs: false,
-      html: `<main class="screen no-tabs">${topbar({ title: L('بلّغ أو اقترح', 'Report or suggest'), back: '#/community' })}
-        <div class="empty">${ic('user', 36)}<p>${L('سوّ حسابك أول عشان تقدر تنشر بلاغات.', 'Create your profile first to post reports.')}</p><a class="btn" href="#/onboard" style="width:auto">${L('سوّ حسابك', 'Create profile')}</a></div></main>`,
+      html: `<main class="screen no-tabs">${topbar({ title: L('شارك', 'Share'), back: '#/community' })}
+        <div class="empty">${ic('user', 36)}<p>${L('سوّ حسابك أول عشان تقدر تشارك.', 'Create your profile first to post.')}</p><a class="btn" href="#/onboard" style="width:auto">${L('سوّ حسابك', 'Create profile')}</a></div></main>`,
     };
   }
-  let type = '';
+  let type = presetType, photoData = null;
   return {
     tabs: false,
     html: `<main class="screen no-tabs">
-      ${topbar({ title: L('بلّغ أو اقترح', 'Report or suggest'), back: trailId ? `#/trail/${trailId}` : '#/community' })}
+      ${topbar({ title: L('شارك مع المجتمع', 'Share with the community'), back: trailId ? `#/trail/${trailId}` : '#/community' })}
       <form id="f" class="stack" style="gap:16px">
+        <div class="field"><label>${L('شو تبي تشارك؟', 'What would you like to share?')}</label>
+          <div class="type-grid">${REPORT_TYPES.filter((r) => !r.hidden).map((r) => `<button type="button" data-type="${r.id}" aria-pressed="${type === r.id}">${ic(r.icon, 22)}${L(r.ar, r.en)}</button>`).join('')}</div></div>
         <div class="field"><label for="tr">${L('المسار', 'Trail')}</label>
           <select class="input" id="tr" required><option value="">${L('اختار المسار', 'Choose trail')}</option>${EMIRATES.map((e) => `<optgroup label="${esc(emName(e))}">${TRAILS.filter((t) => t.emirate === e).map((t) => `<option value="${t.id}" ${t.id === trailId ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
-        <div class="field"><label>${L('نوع البلاغ', 'Type')}</label>
-          <div class="type-grid">${REPORT_TYPES.map((r) => `<button type="button" data-type="${r.id}" aria-pressed="false">${ic(r.icon, 22)}${L(r.ar, r.en)}</button>`).join('')}</div></div>
-        <div class="field"><label for="tx">${L('التفاصيل', 'Details')}</label><textarea class="input" id="tx" maxlength="500" placeholder="${L('وين بالضبط؟ شو شفت؟', 'Where exactly? What did you see?')}"></textarea></div>
-        <label class="check card flat tight" style="flex-direction:row"><input type="checkbox" id="auth" checked><span class="small">${L('أرسل نسخة للجهة المسؤولة عن المسار (لما تتفعّل الشراكات)', 'Send a copy to the trail authority (once partnerships are live)')}</span></label>
-        <p class="tiny muted">${L('بلّغ عن اللي شفته بنفسك بس. البلاغات الكاذبة تنحذف وممكن يتوقف حسابك.', 'Only report what you saw yourself. False reports are removed.')}</p>
-        <button class="btn" type="submit">${L('نشر', 'Post')}</button>
+        <div class="field"><label>${L('صورة (اختياري)', 'Photo (optional)')}</label>
+          <label class="upload" id="up">${ic('camera', 30)}<span class="small">${L('اضغط وصوّر أو اختار من الألبوم', 'Tap to take or choose a photo')}</span><input type="file" id="file" accept="image/*" hidden></label></div>
+        <div class="field"><label for="tx">${L('اكتب شي', 'Write something')}</label><textarea class="input" id="tx" maxlength="500" placeholder="${L('كيف كانت الطلعة؟ أو شو شفت بالضبط؟', 'How was the hike? Or what exactly did you see?')}"></textarea></div>
+        <label class="check card flat tight" id="authRow" style="flex-direction:row"><input type="checkbox" id="auth" checked><span class="small">${L('أرسل نسخة للجهة المسؤولة عن المسار (لما تتفعّل الشراكات)', 'Send a copy to the trail authority (once partnerships are live)')}</span></label>
+        <p class="tiny muted">${L('شارك اللي شفته بنفسك بس، واحترم خصوصية غيرك في الصور. البلاغات الكاذبة تنحذف.', 'Only share what you saw yourself and respect others’ privacy in photos. False reports are removed.')}</p>
+        <button class="btn" type="submit">${ic('check', 18)} ${L('نشر', 'Post')}</button>
       </form>
     </main>`,
     mount() {
-      $$('[data-type]').forEach((b) => b.onclick = () => { type = b.dataset.type; $$('[data-type]').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+      const syncAuth = () => { $('#authRow').style.display = ['photo', 'suggestion'].includes(type) ? 'none' : ''; };
+      $$('[data-type]').forEach((b) => b.onclick = () => { haptic(); type = b.dataset.type; $$('[data-type]').forEach((x) => x.setAttribute('aria-pressed', x === b)); syncAuth(); });
+      syncAuth();
+      $('#file').onchange = async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        try {
+          photoData = await compressImage(f);
+          $('#up').innerHTML = `<img src="${photoData}" alt="">`;
+          if (!type) { type = 'photo'; $$('[data-type]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.type === 'photo')); syncAuth(); }
+        } catch { toast(L('ما قدرنا نفتح الصورة', 'Could not open the image')); }
+      };
       $('#f').onsubmit = (e) => {
         e.preventDefault();
         const tid = $('#tr').value;
+        if (!type) return toast(L('اختار شو تبي تشارك', 'Choose what to share'));
         if (!tid) return toast(L('اختار المسار', 'Choose a trail'));
-        if (!type) return toast(L('اختار نوع البلاغ', 'Choose a report type'));
-        const text = $('#tx').value.trim() || L(REPORT_TYPES.find((r) => r.id === type).ar, REPORT_TYPES.find((r) => r.id === type).en);
+        if (type === 'photo' && !photoData) return toast(L('أضف صورة', 'Add a photo'));
+        const rt = REPORT_TYPES.find((r) => r.id === type);
+        const text = $('#tx').value.trim() || L(rt.ar, rt.en);
         const posts = store.get('posts', []);
         const n = posts.length + 1;
-        posts.unshift({ id: uid(), mine: true, author: p.name, level: reporterLevel(n).id === 'reporter' ? null : reporterLevel(n).id, trailId: tid, type, text, at: Date.now(), confirms: 0, toAuthority: $('#auth').checked });
-        store.set('posts', posts);
-        const rt = REPORT_TYPES.find((r) => r.id === type);
+        const post = { id: uid(), mine: true, author: p.name, level: reporterLevel(n).id === 'reporter' ? null : reporterLevel(n).id, trailId: tid, type, text, at: Date.now(), confirms: 0, toAuthority: !['photo', 'suggestion'].includes(type) && $('#auth').checked, photoData };
+        posts.unshift(post);
+        try { store.set('posts', posts); localStorage.setItem('q.posts', JSON.stringify(posts)); }
+        catch { posts[0].photoData = null; store.set('posts', posts); toast(L('مساحة الصور في الجوال امتلت، انحفظ النص بدون الصورة', 'Phone storage full, saved without the photo')); }
         if (rt.status) { const s = store.get('status', {}); s[tid] = { s: rt.status, at: Date.now(), by: p.name }; store.set('status', s); }
-        toast(L('شكراً! انتشر بلاغك', 'Thanks! Report posted'));
-        location.hash = `#/trail/${tid}`;
+        haptic([10, 30, 10]);
+        if (type === 'photo') confetti(36);
+        toast(type === 'photo' ? L('صورتك نزلت في المجتمع 📸', 'Your photo is posted 📸') : L('ما قصّرت! انتشر بلاغك', 'Thanks! Posted'));
+        commTab = 'all';
+        location.hash = '#/community';
       };
     },
   };
@@ -943,47 +1227,80 @@ views.profile = () => {
   const lvl = reporterLevel(myPosts);
   const saved = store.get('saved', []).map(trailById).filter(Boolean);
   const levelLbl = { beginner: L('مبتدئ', 'Beginner'), mid: L('متوسط', 'Intermediate'), pro: L('محترف', 'Advanced') }[p.level] || '';
+  const pass = passportData();
+  const badges = badgesData();
+  const nStamps = Object.keys(pass).length;
   return {
     tab: 'profile',
     html: `<main class="screen">
       ${topbar({ title: L('حسابي', 'Profile') })}
       <section class="row" style="gap:14px">
-        <span class="avatar" style="width:64px;height:64px;border-radius:32px;background:var(--green);color:#fff;font-size:26px">${esc((p.name || '?')[0])}</span>
+        <span class="avatar" style="width:68px;height:68px;border-radius:34px;background:var(--green);color:#fff;font-size:28px;box-shadow:0 0 0 4px var(--gold-soft)">${esc((p.name || '?')[0])}</span>
         <div class="grow stack" style="gap:4px">
-          <b style="font-size:20px">${esc(p.name)}</b>
+          <b class="kufi" style="font-size:22px">${esc(p.name)}</b>
           <span class="small muted">${p.guest ? L('تتصفح كزائر', 'Browsing as guest') : [emName(p.emirate || ''), levelLbl].filter(Boolean).join(' · ')}</span>
           ${p.guest ? '' : `<span class="badge" style="align-self:flex-start;background:${lvl.bg};color:${lvl.c}">${ic('shield', 13, 2)} ${L(lvl.ar, lvl.en)}</span>`}
         </div>
       </section>
       ${p.guest ? `<a class="btn" href="#/onboard">${L('سوّ حسابك', 'Create your profile')}</a>` : ''}
-      <div class="grid3">
-        <div class="stat"><b class="num">${hikes.length}</b><span>${L('طلعات', 'Hikes')}</span></div>
-        <div class="stat"><b class="num">${(km / 1000).toFixed(1)}</b><span>${L('كم', 'km')}</span></div>
-        <div class="stat"><b class="num">${Math.round(secs / 3600)}</b><span>${L('ساعات', 'hours')}</span></div>
+      <div class="grid3 stagger">
+        <div class="stat"><b class="num kufi">${hikes.length}</b><span>${L('طلعات', 'Hikes')}</span></div>
+        <div class="stat"><b class="num kufi">${(km / 1000).toFixed(1)}</b><span>${L('كم', 'km')}</span></div>
+        <div class="stat"><b class="num kufi">${(secs / 3600).toFixed(1)}</b><span>${L('ساعات', 'hours')}</span></div>
       </div>
-      ${p.guest ? '' : `<a href="#/report" class="card" style="background:#FFF4E0;border:1px solid #F2DFB5;text-decoration:none;color:inherit;flex-direction:row;align-items:center;gap:12px">
-        <span class="avatar" style="background:#fff;color:#8A5A00;border-radius:24px;width:48px;height:48px">${ic('shield', 24)}</span>
+
+      <section class="passport" aria-label="${L('جواز قِمّة', 'Qimma passport')}">
+        <div class="row between">
+          <div class="stack" style="gap:0"><span class="tiny" style="color:#F2C46D;letter-spacing:1px">${L('دولة الإمارات العربية المتحدة', 'UNITED ARAB EMIRATES')}</span><b class="kufi" style="font-size:22px">${L('جواز قِمّة', 'Qimma Passport')}</b></div>
+          <span class="kufi" style="font-size:28px;color:#F2C46D">${nStamps}/6</span>
+        </div>
+        <div class="sadu thin" style="opacity:.9"></div>
+        <div class="stamps">${PASSPORT.map((x) => { const at = pass[x.e]; return `<button class="stamp ${at ? 'on' : ''}" data-stamp="${x.e}" data-at="${at || ''}" data-soon="${x.soon ? 1 : ''}">${ic(x.icon, 20)}<span>${esc(emName(x.e) || x.e)}</span>${at ? `<span style="font-size:8px;opacity:.8">${new Date(at).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>` : x.soon ? `<span style="font-size:8px">${L('قريباً', 'Soon')}</span>` : ''}</button>`; }).join('')}
+          <div class="stamp" style="border-style:solid;border-color:rgba(242,196,109,.5);color:#F2C46D">${logo(26)}<span>${L('قِمّة', 'Qimma')}</span></div>
+        </div>
+        <span class="tiny" style="color:#C9D3CD">${L('خلّص طلعة في كل إمارة وتختم جوازك 🇦🇪', 'Finish a hike in each emirate to collect its stamp 🇦🇪')}</span>
+      </section>
+
+      <section class="stack">
+        <div class="row between"><h2>${L('الشارات', 'Badges')}</h2><span class="small muted">${badges.filter((b) => b.on).length}/${badges.length}</span></div>
+        <div class="badges-grid stagger">${badges.map((b) => `<button class="bdg ${b.on ? '' : 'off'}" data-badge="${b.id}" aria-label="${L(b.ar, b.en)}"><span class="medal" style="background:${b.bg};color:${b.c};${b.on ? `box-shadow:0 0 0 3px #fff,0 0 0 5px ${b.c}` : ''}">${ic(b.icon, 24)}</span><b>${L(b.ar, b.en)}</b></button>`).join('')}</div>
+      </section>
+
+      ${p.guest ? '' : `<a href="#/report" class="card press" style="background:var(--gold-soft);border:1px solid #EADBBC;text-decoration:none;color:inherit;flex-direction:row;align-items:center;gap:12px">
+        <span class="avatar" style="background:#fff;color:var(--gold);border-radius:24px;width:48px;height:48px">${ic('shield', 24)}</span>
         <div class="grow stack" style="gap:4px">
           <b>${lvl.next ? L('صير حارس مسار', 'Become a Trail Guardian') : L('أنت حارس مسار!', 'You are a Trail Guardian!')}</b>
-          <span class="tiny" style="color:#5B4A1F">${L('حدّث حالة المسارات وساعد غيرك، وتحصل على شارة ذهبية.', 'Update trail conditions to help others and earn a gold badge.')}</span>
-          <div class="progress" style="background:#F2DFB5"><div style="width:${Math.min(100, (myPosts / 15) * 100)}%;background:#C98A0B"></div></div>
-          <span class="tiny" style="color:#8A5A00">${lvl.next ? L(`${myPosts} من 15 بلاغ`, `${myPosts} of 15 reports`) : L('مستوى كامل', 'Max level')}</span>
+          <span class="tiny" style="color:#5B4A1F">${L('شارك صور وحدّث حالة المسارات، وتحصل على الشارة الذهبية.', 'Share photos and trail updates to earn the gold badge.')}</span>
+          <div class="progress" style="background:#EADBBC"><div style="width:${Math.min(100, (myPosts / 15) * 100)}%;background:var(--gold)"></div></div>
+          <span class="tiny" style="color:#8A5A00">${lvl.next ? L(`${myPosts} من 15 مشاركة`, `${myPosts} of 15 posts`) : L('مستوى كامل', 'Max level')}</span>
         </div></a>`}
-      ${hikes.length ? `<section class="stack"><h2>${L('طلعاتي', 'My hikes')}</h2><div class="list">${hikes.slice().reverse().slice(0, 8).map((h) => { const t = trailById(h.trailId); return `<a href="#/trail/${h.trailId}"><span class="muted">${ic('route', 20)}</span><span class="grow"><b class="small">${esc(t?.name || '')}</b><span class="tiny muted">${fmtDate(h.startedAt)} · ${fmtKm(h.dist)} · ${fmtDur(h.duration)}</span></span></a>`; }).join('')}</div></section>` : ''}
+      ${hikes.length ? `<section class="stack"><h2>${L('طلعاتي', 'My hikes')}</h2><div class="list">${hikes.slice().reverse().slice(0, 8).map((h) => { const t = trailById(h.trailId); return `<a href="#/trail/${h.trailId}"><span style="color:var(--gold)">${ic('route', 20)}</span><span class="grow"><b class="small">${esc(t?.name || '')}</b><span class="tiny muted">${fmtDate(h.startedAt)} · ${fmtKm(h.dist)} · ${fmtDur(h.duration)}</span></span></a>`; }).join('')}</div></section>` : ''}
       ${saved.length ? `<section class="stack"><h2>${L('المحفوظة', 'Saved')}</h2>${saved.map(trailCard).join('')}</section>` : ''}
       <div class="list">
         <a href="#/emergency"><span style="color:var(--red)">${ic('phone', 20)}</span><span class="grow">${L('أرقام الطوارئ', 'Emergency numbers')}</span></a>
         ${p.guest ? '' : `<a href="#/onboard"><span>${ic('user', 20)}</span><span class="grow">${L('تعديل الحساب وجهة الطوارئ', 'Edit profile & contact')}</span></a>`}
         <button id="lang"><span>${ic('globe', 20)}</span><span class="grow">${L('اللغة', 'Language')}</span><span class="small muted">${L('العربية', 'English')}</span></button>
         <a href="#/feedback"><span>${ic('msg', 20)}</span><span class="grow">${L('اقتراحاتك وملاحظاتك', 'Feedback')}</span></a>
-        <a href="#/about"><span>${ic('info', 20)}</span><span class="grow">${L('عن قِمّة والسياسات', 'About & policies')}</span><span class="small muted">v1.0</span></a>
+        <a href="#/about"><span>${ic('info', 20)}</span><span class="grow">${L('عن قِمّة والسياسات', 'About & policies')}</span><span class="small muted">v1.1</span></a>
         <button id="logout"><span style="color:var(--red)">${ic('logout', 20)}</span><span class="grow" style="color:var(--red)">${L('تسجيل خروج', 'Sign out')}</span></button>
       </div>
     </main>`,
     mount() {
+      $$('[data-stamp]').forEach((b) => b.onclick = () => {
+        haptic();
+        const e = b.dataset.stamp;
+        if (b.dataset.at) toast(L(`ختم ${e}: أول طلعة ${fmtDate(+b.dataset.at)}`, `${emName(e)} stamp: first hike ${fmtDate(+b.dataset.at)}`));
+        else if (b.dataset.soon) toast(L('ما في مسارات مرخّصة مسجّلة في أم القيوين للحين', 'No licensed trails listed in Umm Al Quwain yet'));
+        else { filters.emirate = e; saveFilters(); location.hash = '#/explore'; }
+      });
+      $$('[data-badge]').forEach((b) => b.onclick = () => {
+        haptic();
+        const hint = { first: L('خلّص أول طلعة', 'Finish your first hike'), dawn: L('ابدأ طلعة قبل 7 الصبح', 'Start a hike before 7 AM'), wadi: L('خلّص مسار وادي', 'Finish a wadi trail'), summit: L('اوصل قمة مثل جبل حفيت أو قمة الغاف', 'Reach a summit like Jebel Hafeet'), km10: L('امش 10 كم بالمجموع', 'Walk 10 km in total'), three: L('اطلع في 3 إمارات', 'Hike in 3 emirates'), reporter: L('شارك أول منشور', 'Make your first post'), guardian: L('15 مشاركة في المجتمع', '15 community posts'), all: L('اختم الجواز في 6 إمارات', 'Collect 6 emirate stamps') }[b.dataset.badge];
+        toast(b.classList.contains('off') ? `🔒 ${hint}` : `🏅 ${hint} ✓`);
+      });
       $('#lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); applyLang(); render(); };
       $('#logout').onclick = () => {
-        if (!confirm(L('تسجيل خروج؟ طلعاتك وبلاغاتك تبقى محفوظة على الجوال.', 'Sign out? Your hikes and reports stay on this phone.'))) return;
+        if (!confirm(L('تسجيل خروج؟ طلعاتك ومنشوراتك تبقى محفوظة على الجوال.', 'Sign out? Your hikes and posts stay on this phone.'))) return;
         store.del('profile'); location.hash = '#/welcome';
       };
     },
@@ -1026,7 +1343,7 @@ views.about = () => ({
       <div class="logo-mark">${logo(48)}</div>
       <b style="font-size:28px">${L('قِمّة', 'Qimma')}</b>
       <span class="small" style="color:#D5E6DB">${L('دليلك ومجتمعك للهايكنق في الإمارات', 'Your guide and community for hiking in the UAE')}</span>
-      <span class="badge" style="background:rgba(255,255,255,.14);color:#fff">${L('الإصدار 1.0 تجريبي', 'Version 1.0 beta')}</span>
+      <span class="badge" style="background:rgba(255,255,255,.14);color:#fff">${L('الإصدار 1.1 تجريبي', 'Version 1.1 beta')}</span>
     </section>
     <section class="card">
       <h2>${L('نبذة عن التطبيق', 'About the app')}</h2>
@@ -1047,6 +1364,10 @@ views.about = () => ({
       <h2>${L('تواصل معنا', 'Contact')}</h2>
       <div class="row between small"><span class="muted">${L('البريد', 'Email')}</span><a href="mailto:support@qimma.ae" dir="ltr">support@qimma.ae</a></div>
       <div class="row between small"><span class="muted">${L('هاشتاق المجتمع', 'Community hashtag')}</span><b>#طلعة</b></div>
+    </section>
+    <section class="stack">
+      <h2>${L('حقوق الصور', 'Photo credits')}</h2>
+      <div class="card tight small" style="gap:6px">${Object.values(PHOTOS).map((p) => `<a href="https://commons.wikimedia.org/wiki/${encodeURI(p.page)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">📷 ${esc(p.place)}: ${esc(p.by)} · ${esc(p.lic)}</a>`).join('')}<span class="tiny muted">${L('الصور من Wikimedia Commons وتوضّح المنطقة، مب بالضرورة نفس المسار.', 'Photos from Wikimedia Commons show the area, not necessarily the exact trail.')}</span></div>
     </section>
     <p class="tiny muted" style="text-align:center;line-height:1.8">${L('المعلومات للإرشاد فقط ومواقع البداية تقريبية. التزم بتعليمات الجهات الرسمية، وفي الطوارئ اتصل 999.', 'Information is for guidance only and trailheads are approximate. Follow official instructions; in an emergency call 999.')}<br>${L('بيانات الطقس من Open-Meteo · الخرائط من OpenStreetMap', 'Weather by Open-Meteo · Maps © OpenStreetMap')}<br>${L('صُنع في الإمارات', 'Made in the UAE')} · © 2026</p>
   </main>`,

@@ -67,7 +67,7 @@ export const DIFF_STYLE = {
   'غير محدد': { c: '#5B6660', bg: '#ECEEEC', en: 'Unrated' },
 };
 
-export const EMIRATE_EN = { 'دبي': 'Dubai', 'رأس الخيمة': 'Ras Al Khaimah', 'الفجيرة': 'Fujairah', 'الشارقة': 'Sharjah', 'عجمان': 'Ajman', 'أبوظبي': 'Abu Dhabi' };
+export const EMIRATE_EN = { 'أم القيوين': 'Umm Al Quwain', 'دبي': 'Dubai', 'رأس الخيمة': 'Ras Al Khaimah', 'الفجيرة': 'Fujairah', 'الشارقة': 'Sharjah', 'عجمان': 'Ajman', 'أبوظبي': 'Abu Dhabi' };
 
 // مناطق الطقس: كل مسار يأخذ أقرب منطقة
 export const WEATHER_ZONES = [
@@ -92,6 +92,7 @@ export const EMERGENCY = [
 ];
 
 export const REPORT_TYPES = [
+  { id: 'photo', ar: 'طلعتي (صورة)', en: 'My hike (photo)', icon: 'camera', status: null },
   { id: 'closed', ar: 'المسار مسكّر', en: 'Trail closed', icon: 'ban', status: 'closed' },
   { id: 'maintenance', ar: 'صيانة', en: 'Maintenance', icon: 'tool', status: 'maintenance' },
   { id: 'flood', ar: 'سيول أو ماء جاري', en: 'Flooding', icon: 'wave', status: 'flood' },
@@ -100,13 +101,55 @@ export const REPORT_TYPES = [
   { id: 'crowded', ar: 'زحمة', en: 'Crowded', icon: 'people', status: null },
   { id: 'open', ar: 'المسار مفتوح وممتاز', en: 'Open & good', icon: 'check', status: 'open' },
   { id: 'suggestion', ar: 'اقتراح', en: 'Suggestion', icon: 'bulb', status: null },
-];
-
-export const SEED_POSTS = [
-  { id: 'seed-1', official: true, author: 'Fujairah Adventures', trailId: 'wadi-abadilah', type: 'crowded', text: 'زحمة متوقعة في وادي العبادلة نهاية الأسبوع. ننصح تبدأ قبل 7 الصبح والمواقف محدودة.', hoursAgo: 5, confirms: 12 },
-  { id: 'seed-2', official: true, author: 'RAKTDA', trailId: 'jais-ghaf', type: 'open', text: 'مسار قمة الغاف مفتوح وحالته ممتازة. الحرارة على القمة أقل بحوالي 10 درجات، خذ جاكيت خفيف.', hoursAgo: 9, confirms: 21 },
-  { id: 'seed-3', official: false, author: 'سالم ر.', level: 'guardian', trailId: 'jais-samar', type: 'signs', text: 'علامة ناقصة عند التقاطع الثاني بعد الجسر. خل اتجاهك يمين مع الوادي.', hoursAgo: 26, confirms: 7 },
-  { id: 'seed-4', official: false, author: 'مريم', level: 'trusted', trailId: 'rabi-tower', type: 'suggestion', text: 'ودنا مظلة إضافية في نص الطريق للبرج، الشمس قوية بعد 9 الصبح.', hoursAgo: 48, confirms: 15 },
+  { id: 'tip', ar: 'نصيحة', en: 'Tip', icon: 'bulb', status: null, hidden: true },
 ];
 
 export const POLICIES_URL = 'https://claude.ai/artifact/UfAZbwFfXns5SN7XDVG5By';
+
+// صور مرخّصة من Wikimedia Commons (تظهر مع اسم المصوّر والرخصة)
+const C = 'https://upload.wikimedia.org/wikipedia/commons/';
+const TH = (path, file, w = 1280) => `${C}thumb/${path}/${file}/${w}px-${file}`;
+export const PHOTOS = {
+  jais: { src: TH('8/8e', 'View_from_Jebel_Jais_-_panoramio.jpg'), by: 'wilhelmtittes', lic: 'CC BY 3.0', page: 'File:View_from_Jebel_Jais_-_panoramio.jpg', place: 'جبل جيس' },
+  hatta: { src: TH('c/c7', 'Hiking_trail_by_the_artificial_flowing_water_troughs_used_by_farms_in_Hatta_Dubai.jpg'), by: 'Lu2aidris', lic: 'CC BY-SA 4.0', page: 'File:Hiking_trail_by_the_artificial_flowing_water_troughs_used_by_farms_in_Hatta_Dubai.jpg', place: 'حتّا' },
+  hattaDam: { src: TH('d/d6', 'Hatta_Dam.png'), by: 'Sudipsahoo123', lic: 'CC BY 4.0', page: 'File:Hatta_Dam.png', place: 'سد حتّا' },
+  masfout: { src: TH('d/dc', 'Masfut_and_Hatta_-_Panoramic_view_from_Al_Bomah_Tower.jpg'), by: 'IbrahimKumar', lic: 'CC BY-SA 4.0', page: 'File:Masfut_and_Hatta_-_Panoramic_view_from_Al_Bomah_Tower.jpg', place: 'مصفوت وحتّا' },
+  hafit: { src: TH('b/b7', 'Jebel_Hafeet_-_Aerial_View.jpg'), by: 'Nicolascornet', lic: 'CC BY-SA 4.0', page: 'File:Jebel_Hafeet_-_Aerial_View.jpg', place: 'جبل حفيت' },
+  khorfakkan: { src: C + 'b/b4/The_best_Hiking_path_in_UAE_02.jpg', by: 'Ashiq pang', lic: 'CC BY-SA 4.0', page: 'File:The_best_Hiking_path_in_UAE_02.jpg', place: 'خورفكان' },
+  masafi: { src: TH('4/40', 'Masafi_Fort.jpg'), by: 'Alexandermcnabb', lic: 'CC BY-SA 3.0', page: 'File:Masafi_Fort.jpg', place: 'مسافي' },
+  fujairah: { src: TH('8/8e', 'Fujairah_Fort_Side_View%2C_Fujairah%2C_UAE.jpg'), by: 'Mike Che', lic: 'CC BY-SA 3.0', page: 'File:Fujairah_Fort_Side_View,_Fujairah,_UAE.jpg', place: 'الفجيرة' },
+  bithnah: { src: TH('7/71', 'Al_Bithnah_Fort.jpg'), by: 'Marko', lic: 'CC BY-SA 4.0', page: 'File:Al_Bithnah_Fort.jpg', place: 'البثنة' },
+  bidiyah: { src: TH('6/66', '2011-0209-Al_Badiyah_Mosque.jpg'), by: "Bobak Ha'Eri", lic: 'CC BY 3.0', page: 'File:2011-0209-Al_Badiyah_Mosque.jpg', place: 'البدية' },
+  dibba: { src: TH('6/66', 'Dibba_09.jpg'), by: 'Bjoertvedt', lic: 'CC BY-SA 3.0', page: 'File:Dibba_09.jpg', place: 'دبا' },
+  mleiha: { src: TH('6/65', 'Fossil_Rock%2C_UAE.jpg'), by: 'Johnhpbarlow', lic: 'CC BY-SA 4.0', page: 'File:Fossil_Rock,_UAE.jpg', place: 'مليحة' },
+  shawka: { src: TH('5/59', 'Mountains_of_Wadi_Shawka_denoised.jpg'), by: 'Florian Kriechbaumer / Aristeas', lic: 'CC BY-SA 4.0', page: 'File:Mountains_of_Wadi_Shawka_denoised.jpg', place: 'وادي الشوكة' },
+};
+
+export const TRAIL_PHOTO = {
+  'hatta-green': 'hatta', 'hatta-blue': 'hattaDam', 'hatta-red': 'masfout', 'hatta-black': 'hatta', 'hatta-sign': 'masfout',
+  'shawka-dam': 'shawka', 'wadi-naqab': 'shawka', 'stairway': 'jais',
+  'seven-summits': 'fujairah', 'fuj-adventure-park': 'fujairah', 'sharia': 'fujairah',
+  'wadi-abadilah': 'masafi', 'tayebah': 'masafi', 'wadi-maydaq': 'masafi', 'ahfara': 'masafi', 'wadi-ghana': 'masafi',
+  'ain-sharia': 'dibba', 'tawyeen': 'dibba', 'hamri': 'dibba', 'wadi-khab': 'dibba', 'fuj-2024': 'dibba', 'fuqait': 'dibba', 'dhaher': 'dibba',
+  'bithnah-heritage': 'bithnah', 'bithnah-hike': 'bithnah', 'bidiyah': 'bidiyah',
+  'rabi-tower': 'khorfakkan', 'rafisah': 'khorfakkan', 'wadi-shees': 'khorfakkan', 'ghail-dam': 'khorfakkan',
+  'buhais': 'mleiha', 'fossil-rock': 'mleiha', 'masfout': 'masfout', 'hafit-park': 'hafit', 'hafit-summit': 'hafit',
+};
+export const photoFor = (t) => PHOTOS[TRAIL_PHOTO[t.id] || (t.emirate === 'رأس الخيمة' ? 'jais' : 'jais')];
+
+export const REGIONS = [
+  { emirate: 'رأس الخيمة', photo: 'jais', tag: 'سقف الإمارات', tagEn: 'Roof of the UAE' },
+  { emirate: 'الفجيرة', photo: 'fujairah', tag: 'حصون وأودية', tagEn: 'Forts & wadis' },
+  { emirate: 'دبي', photo: 'hatta', tag: 'حتّا والسدود', tagEn: 'Hatta & dams' },
+  { emirate: 'الشارقة', photo: 'khorfakkan', tag: 'خورفكان ومليحة', tagEn: 'Khor Fakkan & Mleiha' },
+  { emirate: 'أبوظبي', photo: 'hafit', tag: 'جبل حفيت', tagEn: 'Jebel Hafeet' },
+  { emirate: 'عجمان', photo: 'masfout', tag: 'مصفوت', tagEn: 'Masfout' },
+];
+
+// منشورات أمثلة من فريق التطبيق (مب من جهات رسمية)
+export const SEED_POSTS = [
+  { id: 'seed-1', team: true, author: 'فريق قِمّة', trailId: 'wadi-abadilah', type: 'tip', text: 'نصيحة الويكند: وادي العبادلة يزدحم بعد 8 الصبح. ابدأ بدري وخذ ماي زيادة، البرك تكون حلوة بعد المطر.', hoursAgo: 5, confirms: 12, photo: 'masafi', reacts: { fire: 9, clap: 14, heart: 6 } },
+  { id: 'seed-2', team: true, author: 'فريق قِمّة', trailId: 'jais-ghaf', type: 'photo', text: '📸 صورة الأسبوع: الإطلالة من جبل جيس. الجو فوق أبرد بحوالي 10 درجات، لا تنسى جاكيت خفيف.', hoursAgo: 9, confirms: 21, photo: 'jais', reacts: { fire: 31, clap: 12, heart: 40 } },
+  { id: 'seed-3', team: true, example: true, author: 'مثال: بلاغ من هايكر', trailId: 'jais-samar', type: 'signs', text: 'علامة ناقصة عند التقاطع الثاني. هذا مثال على شكل البلاغ لما الناس يبلّغون عن مساراتهم.', hoursAgo: 26, confirms: 7, reacts: { clap: 5 } },
+  { id: 'seed-4', team: true, author: 'فريق قِمّة', trailId: 'rabi-tower', type: 'photo', text: '📸 مسار برج الربي في خورفكان: من أجمل المسارات العائلية، والبرج مبني سنة 1915.', hoursAgo: 48, confirms: 15, photo: 'khorfakkan', reacts: { fire: 8, heart: 22 } },
+];

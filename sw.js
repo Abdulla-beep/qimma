@@ -1,5 +1,5 @@
 // قِمّة service worker: يخلي التطبيق يفتح بدون إرسال، ويحفظ الخرائط اللي شفتها.
-const VERSION = 'qimma-v1';
+const VERSION = 'qimma-v2';
 const SHELL = [
   './', './index.html', './css/app.css', './js/app.js', './js/data.js', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png',
@@ -7,6 +7,7 @@ const SHELL = [
   './vendor/leaflet/leaflet.js',
 ];
 const TILE_CACHE = 'qimma-tiles';
+const IMG_CACHE = 'qimma-photos';
 const MAX_TILES = 2500;
 
 self.addEventListener('install', (e) => {
@@ -14,7 +15,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILE_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILE_CACHE && k !== IMG_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 async function trimTiles() {
@@ -38,6 +39,17 @@ self.addEventListener('fetch', (e) => {
         if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); trimTiles(); }
         return res;
       } catch { return new Response('', { status: 504 }); }
+    }));
+    return;
+  }
+
+  // trail photos from Wikimedia: cache first so they show offline
+  if (/(^|\.)wikimedia\.org$/.test(url.hostname)) {
+    e.respondWith(caches.open(IMG_CACHE).then(async (c) => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      try { const res = await fetch(req); if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }
+      catch { return new Response('', { status: 504 }); }
     }));
     return;
   }
