@@ -1,6 +1,7 @@
 // قِمّة – الأساس: التخزين، اللغة، الشمس، الطقس، التقييم
 import { TRAILS, PHOTOS } from './trails.js';
 import { ROUTES, PEAKS } from './geo.js';
+import { mountainArt, hashStr } from './art.js';
 
 const mem = {};
 export const store = {
@@ -145,12 +146,12 @@ export function bestStart(t, day = 0) {
 /* ---- photos ---- */
 export const photoUrl = (k, w = 960) => { const p = PHOTOS[k]; const f = encodeURIComponent(p.f); return `https://upload.wikimedia.org/wikipedia/commons/thumb/${p.p}/${f}/${w}px-${f}${/\.png$/i.test(p.f) ? '' : ''}`; };
 export const photoPage = (k) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(PHOTOS[k].f)}`;
-export const pic = (t, w = 500, cls = '') => (t.photo ? `<span class="pic ${cls}"><img src="${photoUrl(t.photo, w)}" alt="${esc(PHOTOS[t.photo].place)}" loading="lazy" decoding="async" onerror="this.remove()"></span>` : `<span class="pic ${cls}"></span>`);
+export const pic = (t, w = 500, cls = '') => `<span class="pic ${cls}">${mountainArt(hashStr(t.id || t.photo))}${t.photo ? `<img src="${photoUrl(t.photo, w)}" alt="${esc(PHOTOS[t.photo].place)}" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
 
 /* ---- ui ---- */
 export function toast(m) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = m; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2800); }
 export const buzz = (p = 10) => { try { navigator.vibrate?.(p); } catch {} };
-export function applyTheme() { const m = store.get('theme', 'auto'), d = m === 'dark' || (m === 'auto' && (matchMedia('(prefers-color-scheme: dark)').matches || phase() === 'night')); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl'; $('meta[name=theme-color]')?.setAttribute('content', d ? '#14142B' : '#ECEEF5'); }
+export function applyTheme() { const m = store.get('theme', 'light'), d = m === 'dark' || (m === 'auto' && (matchMedia('(prefers-color-scheme: dark)').matches || phase() === 'night')); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl'; $('meta[name=theme-color]')?.setAttribute('content', d ? '#17150F' : '#F6F0E4'); }
 export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 export const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const I = {

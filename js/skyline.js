@@ -16,10 +16,10 @@ function build() {
   }
 }
 export const SKY = {
-  dawn: { s: ['#34356F', '#8B6FA6', '#EE9F86', '#FAD8AE'], r: ['#1D1C40', '#3C3468', '#6F5C8F', '#AB8DAA'], sun: '#FFE9BE' },
-  day: { s: ['#4C8EC8', '#9CC6E4', '#DCE9F0', '#F3EFE6'], r: ['#28364F', '#48607F', '#7B94B0', '#B0C4D5'], sun: '#FFFBE6' },
-  dusk: { s: ['#2A2559', '#86508A', '#E67F62', '#F9C07C'], r: ['#1A1738', '#3F2B5A', '#7A4872', '#B97687'], sun: '#FFD99A' },
-  night: { s: ['#090A1C', '#15183A', '#292D5B', '#3A3D6C'], r: ['#0A0B1B', '#13152E', '#1D2044', '#2A2E5A'], sun: '#EDEBFF' },
+  dawn: { s: ['#5E6FA3', '#C08A92', '#E9A07F', '#F6D2A2'], r: ['#4A3A3C', '#7E5E5A', '#A07C70', '#C9A596'], sun: '#FFD9A0' },
+  day: { s: ['#4C9CC9', '#8CC5E0', '#C6DFDF', '#F3E3C2'], r: ['#5E4426', '#8A6540', '#B08A5C', '#D3B78C'], sun: '#FFF1C2' },
+  dusk: { s: ['#2E3366', '#84475A', '#C65F4E', '#F2B35E'], r: ['#2E1B1C', '#5C2F2C', '#8C4B3E', '#B8705A'], sun: '#FFC66B' },
+  night: { s: ['#0B1626', '#1C2E48', '#2A3E5E', '#33476A'], r: ['#0F1524', '#1B2438', '#2A3550', '#3A4766'], sun: '#F6EBD3' },
 };
 export function drawSky(c, w, h, ph) {
   const g = c.createLinearGradient(0, 0, 0, h * .92); SKY[ph].s.forEach((q, i) => g.addColorStop(i / 3, q)); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -51,7 +51,7 @@ export function mountSkyline(el, { lat = 25.93, interactive = true, onpick } = {
     if (interactive) {
       const p = pick(); if (p !== sel) { sel = p; onpick?.(p); }
       if (p) { const x = m.x(p[0]), y = m.y(p[2]); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x, y - 24); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - 1, 3.5, 0, 7); c.fill();
-        c.font = '700 16px Alexandria, sans-serif'; c.textAlign = 'center'; c.direction = S.lang === 'en' ? 'ltr' : 'rtl'; const nm = L(p[3] || p[4], p[4] || p[3]), tw = c.measureText(nm).width / 2 + 10, tx = clamp(x, tw, w - tw); c.shadowColor = 'rgba(10,10,40,.55)'; c.shadowBlur = 8; c.fillText(nm, tx, y - 48); c.font = '500 13px Alexandria, sans-serif'; c.fillText(`${fNum(p[2])} ${L('م', 'm')}`, tx, y - 31); c.shadowBlur = 0; }
+        c.font = '700 17px "Reem Kufi", sans-serif'; c.textAlign = 'center'; c.direction = S.lang === 'en' ? 'ltr' : 'rtl'; const nm = L(p[3] || p[4], p[4] || p[3]), tw = c.measureText(nm).width / 2 + 10, tx = clamp(x, tw, w - tw); c.shadowColor = 'rgba(30,20,10,.6)'; c.shadowBlur = 8; c.fillText(nm, tx, y - 48); c.font = '600 13px Plex, sans-serif'; c.fillText(`${fNum(p[2])} ${L('م', 'm')}`, tx, y - 31); c.shadowBlur = 0; }
     }
   }
   const tick = () => { raf = 0; if (dead) return; if (!drag && Math.abs(v) > 1e-5) { mid = clamp(mid + v, 24.0, 26.03); v *= .93; paint(); ask(); } }; const ask = () => { if (!raf) raf = requestAnimationFrame(tick); };
@@ -68,7 +68,7 @@ export function mountSkyline(el, { lat = 25.93, interactive = true, onpick } = {
 export function stillRidge(cv, lat, { span = .22, ph = phase() } = {}) { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; cv.width = r.width * d; cv.height = r.height * d; const c = cv.getContext('2d'); c.scale(d, d); drawSky(c, r.width, r.height, ph); drawRidge(c, r.width, r.height, { mid: clamp(lat, 24, 26), span, ph, base: r.height, top: r.height * .25 }); }
 
 /* ---- سدو طلعاتك: كل طلعة خط منسوج ---- */
-const COL = { 'رأس الخيمة': '#B3202C', 'الفجيرة': '#C8641E', 'دبي': '#1C1B3A', 'الشارقة': '#7C2340', 'أبوظبي': '#0E6B62', 'عجمان': '#A8852C', 'أم القيوين': '#345C8C' };
+const COL = { 'رأس الخيمة': '#B3202C', 'الفجيرة': '#C8641E', 'دبي': '#1E1A14', 'الشارقة': '#7C2340', 'أبوظبي': '#0E6B62', 'عجمان': '#A8852C', 'أم القيوين': '#345C8C' };
 export function bandH(h, t) { return clamp(Math.round(5 + (h.dist || 0) / 1000 * .9), 6, 15); }
 export function weave(cv, list, { cell = 4, bg = '#F4EFE4', ghost = false } = {}) { // list: [{h,t}]
   const W = Math.floor(cv.clientWidth / cell) || 80, rows = list.map(({ h, t }) => ({ t, h, n: bandH(h, t) })), H = rows.reduce((a, r) => a + r.n + 3, 4), d = Math.min(2, devicePixelRatio || 1);

@@ -16,4 +16,4 @@
 عند أي تعديل على الملفات غيّر رقم `V` في `sw.js`.
 
 ## الحقوق
-© مساهمو OpenStreetMap (ODbL) · Open-Meteo (CC BY 4.0) · صور Wikimedia Commons (التفاصيل داخل التطبيق) · Leaflet (BSD-2) · خطوط Alexandria وZain (OFL).
+© مساهمو OpenStreetMap (ODbL) · Open-Meteo (CC BY 4.0) · صور Wikimedia Commons (التفاصيل داخل التطبيق) · Leaflet (BSD-2) · خطوط Reem Kufi وIBM Plex Sans Arabic (OFL).
