@@ -19,7 +19,7 @@ except Exception: print('')"; }
 last=""; for i in $(seq 1 100); do s=$(res step); if [ "$s" != "$last" ] && [ -n "$s" ]; then sleep 1.5; shot "$(printf %02d $i)-$s"; last=$s; echo "step $s"; [ "$s" = live ] && xcrun simctl location $UD start --speed=1.6 --interval=1 25.1045,56.0417 25.1065,56.0432 25.1090,56.0450 25.1120,56.0470; fi; [ -n "$(res ready)" ] && break; sleep 1; done
 echo "--- background for 90 s"; xcrun simctl launch $UD com.apple.mobilesafari; sleep 45; shot 80-background; sleep 45
 xcrun simctl launch $UD $ID; sleep 6; shot 81-back; sleep 8; shot 82-me; sleep 4
-cp "$D/Documents/result.json" shots/ && python3 - <<'P'
+D=$(xcrun simctl get_app_container $UD $ID data); cp "$D/Documents/result.json" shots/ && python3 - <<'P'
 import json
 r=json.load(open('shots/result.json')); print(json.dumps({k:v for k,v in r.items() if k!='trace'},ensure_ascii=False,indent=1)); t=r.get('trace',[])
 print('trace [ms,hidden,points,metres,accuracy]'); [print(x) for x in t]
