@@ -2,7 +2,7 @@
   "id": "./",
   "name": "قِمّة",
   "short_name": "قِمّة",
-  "description": "مسارات الهايكنق في الإمارات، حالتها اليوم، وطريقك للرجعة",
+  "description": "مسارات المشي الجبلي في الإمارات، وحالتها اليوم، وطريق عودتك",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -19,7 +19,7 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "ابدأ طلعة", "url": "./#/start", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ابدأ رحلة", "url": "./#/start", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "الطوارئ", "url": "./#/sos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

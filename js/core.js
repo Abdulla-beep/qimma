@@ -24,7 +24,7 @@ export const byId = (id) => TRAILS.find((t) => t.id === id);
 export const EMIRATES = ['رأس الخيمة', 'الفجيرة', 'دبي', 'الشارقة', 'أبوظبي', 'عجمان', 'أم القيوين'];
 const EE = { 'أم القيوين': 'Umm Al Quwain', 'دبي': 'Dubai', 'رأس الخيمة': 'Ras Al Khaimah', 'الفجيرة': 'Fujairah', 'الشارقة': 'Sharjah', 'عجمان': 'Ajman', 'أبوظبي': 'Abu Dhabi' };
 export const em = (e) => L(e, EE[e] || e);
-export const DIFF = [['غير مصنّف', 'Unrated'], ['سهل', 'Easy'], ['سهل إلى متوسط', 'Easy–moderate'], ['متوسط', 'Moderate'], ['صعب', 'Hard'], ['صعب جداً', 'Very hard']];
+export const DIFF = [['غير مصنّف', 'Unrated'], ['سهل', 'Easy'], ['سهل إلى متوسط', 'Easy–moderate'], ['متوسط', 'Moderate'], ['صعب', 'Hard'], ['صعب جدًّا', 'Very hard']];
 export const diffName = (d) => L(...DIFF[d]);
 export const tn = (t) => L(t.name, t.en);
 
@@ -34,15 +34,20 @@ export const fTime = (ts) => new Date(ts).toLocaleTimeString(loc(), { hour: 'num
 export const fDate = (ts, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(ts).toLocaleDateString(loc(), { ...o, timeZone: 'Asia/Dubai' });
 export const fNum = (n) => Number(n).toLocaleString('en-US');
 export const fDur = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
-export const fHours = (h) => { const m = Math.round(h * 60 / 15) * 15, H = Math.floor(m / 60), r = m % 60; if (S.lang === 'en') return `${H ? H + ' h ' : ''}${r ? r + ' min' : ''}`.trim(); const hw = H === 1 ? 'ساعة' : H === 2 ? 'ساعتين' : H < 11 ? `${H} ساعات` : `${H} ساعة`; const q = { 0: '', 15: 'وربع', 30: 'ونص', 45: 'و45 دقيقة' }[r]; return H ? `${hw} ${q}`.trim() : `${r} دقيقة`; };
+export const fHours = (h) => { const m = Math.round(h * 60 / 15) * 15, H = Math.floor(m / 60), r = m % 60; if (S.lang === 'en') return `${H ? H + ' h ' : ''}${r ? r + ' min' : ''}`.trim(); const hw = H === 1 ? 'ساعة' : H === 2 ? 'ساعتان' : H < 11 ? `${H} ساعات` : `${H} ساعة`; const q = { 0: '', 15: 'وربع', 30: 'ونصف', 45: 'و45 دقيقة' }[r]; return H ? `${hw} ${q}`.trim() : `${r} دقيقة`; };
+// تمييز العدد: 1 و2 بلا رقم، 3–10 جمع مجرور، 11–99 مفرد منصوب، المئة ومضاعفاتها مفرد مجرور
+export const cnt = (n, one, two, few, acc, gen) => { const r = n % 100; return n === 1 ? one : n === 2 ? two : `${fNum(n)} ${r >= 3 && r <= 10 ? few : r >= 11 ? acc : gen}`; };
+export const nTr = (n) => (n === 0 ? 'لا مسارات' : cnt(n, 'مسار واحد', 'مساران', 'مسارات', 'مسارًا', 'مسار'));
+export const nM = (n) => { n = Math.round(n); return n === 0 ? 'أقل من متر' : cnt(n, 'متر واحد', 'متران', 'أمتار', 'مترًا', 'متر'); };
+export const nL = (n) => (n === 1 ? 'لتر واحد' : n === 2 ? 'لتران' : Number.isInteger(n) ? cnt(n, '', '', 'لترات', 'لترًا', 'لتر') : `${n} لتر`);
 export const fKm = (m) => (m < 1000 ? `${Math.round(m)} ${L('م', 'm')}` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} ${L('كم', 'km')}`);
-export function ago(ts) { const m = Math.round((Date.now() - ts) / 60000); if (m < 2) return L('الحين', 'now'); if (m < 60) return L(`قبل ${m} دقيقة`, `${m} min ago`); const h = Math.round(m / 60); if (h < 24) return L(`قبل ${h} ساعة`, `${h} h ago`); const d = Math.round(h / 24); return d === 1 ? L('أمس', 'yesterday') : L(`قبل ${d} يوم`, `${d} days ago`); }
+export function ago(ts) { const m = Math.round((Date.now() - ts) / 60000); if (m < 2) return L('الآن', 'now'); if (m < 60) return L(`منذ ${cnt(m, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة', 'دقيقة')}`, `${m} min ago`); const h = Math.round(m / 60); if (h < 24) return L(`منذ ${cnt(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة', 'ساعة')}`, `${h} h ago`); const d = Math.round(h / 24); return d === 1 ? L('أمس', 'yesterday') : L(`منذ ${cnt(d, 'يوم', 'يومين', 'أيام', 'يومًا', 'يوم')}`, `${d} days ago`); }
 
 /* ---- geo ---- */
 const R = Math.PI / 180;
 export function dist(a, b) { const x = (b.lng - a.lng) * R * Math.cos((a.lat + b.lat) / 2 * R), y = (b.lat - a.lat) * R; return Math.hypot(x, y) * 6371000; }
 export function bearing(a, b) { const y = Math.sin((b.lng - a.lng) * R) * Math.cos(b.lat * R), x = Math.cos(a.lat * R) * Math.sin(b.lat * R) - Math.sin(a.lat * R) * Math.cos(b.lat * R) * Math.cos((b.lng - a.lng) * R); return (Math.atan2(y, x) / R + 360) % 360; }
-export const compass = (d) => { const i = Math.round(d / 45) % 8; return L(['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'][i], ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][i]); };
+export const compass = (d) => { const i = Math.round(d / 45) % 8; return L(['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'][i], ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][i]); };
 export function offRoute(p, key) { // أقرب مسافة لخط المسار بالمتر
   const k = Math.cos(p.lat * R); let best = 1e9;
   for (const seg of ROUTES[key] || []) for (let i = 1; i < seg.length; i++) {
@@ -58,7 +63,7 @@ export const gmaps = (p) => `https://maps.google.com/?q=${p.lat.toFixed(5)},${p.
 export const phone = (p) => String(p || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '').replace(/^0(?=5)/, '971');
 export const wa = (p, text) => `https://wa.me/${phone(p)}?text=${encodeURIComponent(text)}`;
 export async function share(text, url) { try { if (navigator.share) { await navigator.share(url ? { text, url } : { text }); return; } } catch (e) { if (e.name === 'AbortError') return; } await copy(url ? `${text}\n${url}` : text); }
-export async function copy(t) { try { await navigator.clipboard.writeText(t); toast(L('انسخ', 'Copied')); } catch { toast(L('ما قدرنا ننسخ', 'Could not copy')); } }
+export async function copy(t) { try { await navigator.clipboard.writeText(t); toast(L('تم النسخ', 'Copied')); } catch { toast(L('تعذّر النسخ', 'Could not copy')); } }
 
 /* ---- sun (يشتغل بدون شبكة) ---- */
 export function sun(date, lat = 25.3, lng = 56.1) {
@@ -97,16 +102,16 @@ export function wx(t, ts = Date.now()) {
 }
 
 /* ---- هل المسار مفتوح ---- */
-export const JAIS = { ar: 'جبل جيس مفتوح جزئياً من 8 ديسمبر 2026، والدخول بحجز مسبق تبرزه عند نقطة التفتيش. تأكد إن المسارات نفسها مفتوحة قبل ما تتحرك.', en: 'Jebel Jais has been partly open since 8 December 2026 by advance booking shown at the checkpoint. Confirm the trails themselves are open before you go.', url: 'https://visitjebeljais.com/jais-hiking' };
+export const JAIS = { ar: 'جبل جيس مفتوح جزئيًّا منذ 8 ديسمبر 2026، والدخول بحجز مسبق يُبرَز عند نقطة التفتيش. تأكد من أن المسارات نفسها مفتوحة قبل أن تنطلق.', en: 'Jebel Jais has been partly open since 8 December 2026 by advance booking shown at the checkpoint. Confirm the trails themselves are open before you go.', url: 'https://visitjebeljais.com/jais-hiking' };
 export function status(t, ts = Date.now()) {
   const w = wx(t, ts);
   if (t.closed) return { k: 'closed', t: L('مغلق إلا بإذن', 'Closed without a permit') };
   if (t.wadi && w && (w.next >= 3 || w.p >= 60 || w.rain24 >= 8)) return { k: 'flood', t: L('لا تدخل الوادي: خطر سيول', 'Stay out: flash-flood risk') };
   const o = store.get('status', {})[t.id];
-  if (o && Date.now() - o.at < 14 * 864e5 && o.s !== 'open') return { k: 'warn', t: L({ closed: 'بلاغ: مسكّر', maintenance: 'بلاغ: صيانة', flood: 'بلاغ: سيول' }[o.s] || 'بلاغ جديد', { closed: 'Reported closed', maintenance: 'Reported maintenance', flood: 'Reported flooding' }[o.s] || 'New report'), at: o.at };
-  if (t.access === 'jais') return { k: 'book', t: L('يحتاج حجز', 'Booking needed') };
+  if (o && Date.now() - o.at < 14 * 864e5 && o.s !== 'open') return { k: 'warn', t: L({ closed: 'بلاغ: المسار مغلق', maintenance: 'بلاغ: صيانة', flood: 'بلاغ: سيول' }[o.s] || 'بلاغ جديد', { closed: 'Reported closed', maintenance: 'Reported maintenance', flood: 'Reported flooding' }[o.s] || 'New report'), at: o.at };
+  if (t.access === 'jais') return { k: 'book', t: L('يتطلب حجزًا', 'Booking needed') };
   if (t.guided) return { k: 'guide', t: L('مع مرشد', 'Guided') };
-  return { k: 'ok', t: L('ما في تنبيه', 'No alerts') };
+  return { k: 'ok', t: L('لا توجد تنبيهات', 'No alerts') };
 }
 
 /* ---- وقتك ومايك ---- */
@@ -117,26 +122,26 @@ export function estimate(t, o = {}) {
   h = Math.max(.4, h); const min3 = t.km > 3 ? 3 : 1; const w = wx(t, o.ts); const hot = (w?.feels ?? 24) > 30 ? 1.35 : 1;
   return { h, water: Math.max(min3, Math.ceil(h * hot * 2) / 2), gain: Math.round(gain), known: t.gain != null };
 }
-/* ---- أطلع أو لا؟ ---- */
+/* ---- هل أنطلق؟ ---- */
 export function assess(t, ts = Date.now()) {
   const w = wx(t, ts), st = status(t, ts), s = sun(ts, t.lat, t.lng), e = estimate(t, { ts }), why = []; let n = 100;
   const hit = (v, ar, en) => { n -= v; why.push({ v, t: L(ar, en) }); };
   if (st.k === 'closed') return { n: 0, why: [{ v: 100, t: st.t }], st };
   if (st.k === 'flood') return { n: 0, why: [{ v: 100, t: st.t }], st };
-  if (st.k === 'warn') hit(45, 'فيه بلاغ عن المسار', 'There is a trail report');
-  if (!w) hit(30, 'ما عندنا بيانات طقس، شيّك عليها قبل', 'No weather data, check it first');
+  if (st.k === 'warn') hit(45, 'يوجد بلاغ عن المسار', 'There is a trail report');
+  if (!w) hit(30, 'لا تتوفر بيانات الطقس، فتحقق منها قبل الانطلاق', 'No weather data, check it first');
   if (w) {
-    if (w.feels >= 40) hit(75, `حر خطير، المحسوسة ${Math.round(w.feels)}°`, `Dangerous heat, feels ${Math.round(w.feels)}°`); else if (w.feels >= 35) hit(48, `حر، المحسوسة ${Math.round(w.feels)}°`, `Hot, feels ${Math.round(w.feels)}°`); else if (w.feels >= 30) hit(20, `دافي، المحسوسة ${Math.round(w.feels)}°`, `Warm, feels ${Math.round(w.feels)}°`);
+    if (w.feels >= 40) hit(75, `حرّ خطير، والحرارة المحسوسة ${Math.round(w.feels)}°`, `Dangerous heat, feels ${Math.round(w.feels)}°`); else if (w.feels >= 35) hit(48, `حرّ، والحرارة المحسوسة ${Math.round(w.feels)}°`, `Hot, feels ${Math.round(w.feels)}°`); else if (w.feels >= 30) hit(20, `جو دافئ، والحرارة المحسوسة ${Math.round(w.feels)}°`, `Warm, feels ${Math.round(w.feels)}°`);
     if (!t.wadi && w.p >= 60) hit(35, 'مطر متوقع', 'Rain expected'); else if (w.p >= 30) hit(18, 'احتمال مطر', 'Chance of rain');
-    if (w.gust >= 50) hit(35, `هبّات ${Math.round(w.gust)} كم/س`, `Gusts ${Math.round(w.gust)} km/h`); else if (w.gust >= 35) hit(12, 'هوا قوي', 'Windy');
+    if (w.gust >= 50) hit(35, `هبّات رياح ${Math.round(w.gust)} كم/س`, `Gusts ${Math.round(w.gust)} km/h`); else if (w.gust >= 35) hit(12, 'رياح قوية', 'Windy');
     if (w.uv >= 8) hit(12, 'شمس قوية', 'Strong UV');
   }
   const end = ts + (e?.h || 2) * 36e5;
-  if (t.access === 'jais') hit(30, 'الدخول بحجز مسبق، وتأكد إن المسار مفتوح', 'Booking needed; confirm the trail is open');
-  if (ts < s.dawn && ts > s.dawn - 27e5) hit(8, 'بتبدأ قبل النور، خذ كشاف', 'Starts before light, bring a torch'); else if (ts < s.dawn || ts > s.dusk) hit(55, 'ظلام', 'Dark'); else if (end > s.set - 18e5) hit(end > s.set ? 50 : 25, 'ما يمديك ترجع قبل الغروب', 'You may not be back before sunset');
+  if (t.access === 'jais') hit(30, 'الدخول بحجز مسبق، وتأكد من أن المسار مفتوح', 'Booking needed; confirm the trail is open');
+  if (ts < s.dawn && ts > s.dawn - 27e5) hit(8, 'ستنطلق قبل طلوع الضوء، فخذ مصباحًا', 'Starts before light, bring a torch'); else if (ts < s.dawn || ts > s.dusk) hit(55, 'ظلام', 'Dark'); else if (end > s.set - 18e5) hit(end > s.set ? 50 : 25, 'قد لا تعود قبل الغروب', 'You may not be back before sunset');
   return { n: clamp(Math.round(n), 0, 100), why, st, w, s, e };
 }
-export const verdict = (n) => (n >= 75 ? { t: L('اطلع', 'Go'), c: 'go' } : n >= 45 ? { t: L('انتبه', 'Take care'), c: 'care' } : { t: L('أجّلها', 'Hold off'), c: 'no' });
+export const verdict = (n) => (n >= 75 ? { t: L('انطلق', 'Go'), c: 'go' } : n >= 45 ? { t: L('احذر', 'Take care'), c: 'care' } : { t: L('أجّل الرحلة', 'Hold off'), c: 'no' });
 export function bestStart(t, day = 0) {
   const base = new Date(Date.now() + 4 * 36e5); base.setUTCHours(0, 0, 0, 0); const d0 = base.getTime() - 4 * 36e5 + day * 864e5; let b = null;
   for (let h = 4.5; h < 18; h += .5) { const ts = d0 + h * 36e5; if (ts < Date.now()) continue; const a = assess(t, ts), sc = a.n - Math.abs(ts - a.s?.rise || 0) / 36e5; if (!b || sc > b.sc) b = { ts, sc, a }; }

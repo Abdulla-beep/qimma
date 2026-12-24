@@ -1,5 +1,5 @@
 // قِمّة: يفتح بدون شبكة. ملفات التطبيق كاملة، والخرائط والصور اللي شفتها بس.
-const V = 'qimma-v5', TILES = 'qimma-tiles', PICS = 'qimma-photos';
+const V = 'qimma-v6', TILES = 'qimma-tiles', PICS = 'qimma-photos';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/app.css', './js/app.js', './js/core.js', './js/hike.js', './js/art.js', './js/skyline.js', './js/trails.js', './js/geo.js', './vendor/leaflet/leaflet.css', './vendor/leaflet/leaflet.js', './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png',
   ...['reem-kufi-arabic-wght-normal', 'reem-kufi-latin-wght-normal', ...[400, 600, 700].flatMap((w) => [`plex-arabic-${w}`, `plex-latin-${w}`])].map((f) => `./fonts/${f}.woff2`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
