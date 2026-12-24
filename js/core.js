@@ -29,8 +29,8 @@ export const tn = (t) => L(t.name, t.en);
 
 /* ---- format ---- */
 const loc = () => (S.lang === 'en' ? 'en-GB' : 'ar-AE-u-nu-latn');
-export const fTime = (ts) => new Date(ts).toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' });
-export const fDate = (ts, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(ts).toLocaleDateString(loc(), o);
+export const fTime = (ts) => new Date(ts).toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai' });
+export const fDate = (ts, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(ts).toLocaleDateString(loc(), { ...o, timeZone: 'Asia/Dubai' });
 export const fNum = (n) => Number(n).toLocaleString('en-US');
 export const fDur = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 export const fHours = (h) => { const m = Math.round(h * 60 / 15) * 15, H = Math.floor(m / 60), r = m % 60; if (S.lang === 'en') return `${H ? H + ' h ' : ''}${r ? r + ' min' : ''}`.trim(); const hw = H === 1 ? 'ساعة' : H === 2 ? 'ساعتين' : H < 11 ? `${H} ساعات` : `${H} ساعة`; const q = { 0: '', 15: 'وربع', 30: 'ونص', 45: 'و45 دقيقة' }[r]; return H ? `${hw} ${q}`.trim() : `${r} دقيقة`; };
