@@ -10,9 +10,11 @@ const geo = (l) => ({ timestamp: l.time, coords: { latitude: l.latitude, longitu
 const LATE = [1, 3, 4].map((id) => ({ id }));
 const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
 
+let cancelled = false;
 window.QimmaNative = {
   // تتبّع مستمر، ويبقى يعمل والشاشة مقفلة
   watch(fix, fail, message) {
+    cancelled = false;
     let id = null, dead = false;
     BG.addWatcher({ backgroundTitle: 'قِمّة', backgroundMessage: message, requestPermissions: true, stale: false, distanceFilter: 4 }, (l, e) => {
       if (dead) return; if (e) return fail({ code: e.code === 'NOT_AUTHORIZED' ? 1 : 2 }); if (l) fix(geo(l));
@@ -32,7 +34,7 @@ window.QimmaNative = {
   theme(dark) { quiet(SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light })); },
   async askNotify() { try { const s = await LN.checkPermissions(); if (s.display.startsWith('prompt')) await LN.requestPermissions(); } catch { /* التطبيق يعمل من دون إشعارات */ } },
   notify(id, title, body) { quiet(LN.schedule({ notifications: [{ id, title, body, schedule: { at: new Date(Date.now() + 500) } }] })); },
-  async scheduleLate(list) { try { await LN.cancel({ notifications: LATE }); const notifications = list.filter((x) => x[1] > Date.now() + 2000).map(([id, at, title, body]) => ({ id, title, body, schedule: { at: new Date(at), allowWhileIdle: true } })); if (notifications.length) await LN.schedule({ notifications }); } catch { /* الإذن مرفوض */ } },
-  cancelLate() { quiet(LN.cancel({ notifications: LATE })); },
+  async scheduleLate(list) { try { await this.askNotify(); if (cancelled) return; await LN.cancel({ notifications: LATE }); const notifications = list.filter((x) => x[1] > Date.now() + 2000).map(([id, at, title, body]) => ({ id, title, body, schedule: { at: new Date(at), allowWhileIdle: true } })); if (notifications.length) await LN.schedule({ notifications }); } catch { /* الإذن مرفوض */ } },
+  cancelLate() { cancelled = true; quiet(LN.cancel({ notifications: LATE })); },
   _: { LN, Filesystem, Directory },
 };

@@ -50,9 +50,9 @@ export function viewStart(id, X) {
       };
       const cnt = (d) => { n = clamp(n + d, 1, 60); $('#mn').textContent = n; store.set('mates', n); draw(); }; $('#m1').onclick = () => cnt(-1); $('#p1').onclick = () => cnt(1);
       $('#tr').onchange = (e) => { t = byId(e.target.value) || null; if (ret.auto) ret = 0; draw(); }; draw(); loadWeather().then(() => $('#dyn') && draw());
-      $('#go').onclick = async () => {
+      $('#go').onclick = () => {
         if (t && ['closed', 'flood'].includes(status(t).k)) { toast(status(t).t); return; }
-        if (N) await N.askNotify(); try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
+        try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
         saveA({ id: uid(), trailId: t?.id || null, startedAt: Date.now(), ret: ret.ts, n, sent, dist: 0, gain: 0, pts: [], paused: 0, car: null, drink: Date.now() }); location.hash = '#/live';
       };
     },
