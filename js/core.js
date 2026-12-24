@@ -58,11 +58,13 @@ export function offRoute(p, key) { // أقرب مسافة لخط المسار ب
   return best;
 }
 export const nearPeaks = (p, km = 40) => PEAKS.map(([lat, lng, e, ar, en]) => ({ lat, lng, e, ar, en, name: L(ar || en, en || ar), d: dist(p, { lat, lng }), b: bearing(p, { lat, lng }) })).filter((x) => x.d < km * 1000 && x.d > 60).sort((a, b) => a.d - b.d);
-export const getPos = (o = {}) => new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error('no')); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude }), no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000, ...o }); });
+// طبقة iOS: يضبطها native/src/native.js داخل التطبيق فقط، وتبقى null في الموقع
+export const N = window.QimmaNative || null;
+export const getPos = (o = {}) => N ? N.getPos(o) : new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error('no')); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude }), no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000, ...o }); });
 export const gmaps = (p) => `https://maps.google.com/?q=${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 export const phone = (p) => String(p || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '').replace(/^0(?=5)/, '971');
 export const wa = (p, text) => `https://wa.me/${phone(p)}?text=${encodeURIComponent(text)}`;
-export async function share(text, url) { try { if (navigator.share) { await navigator.share(url ? { text, url } : { text }); return; } } catch (e) { if (e.name === 'AbortError') return; } await copy(url ? `${text}\n${url}` : text); }
+export async function share(text, url) { if (N) return N.share(text, url); try { if (navigator.share) { await navigator.share(url ? { text, url } : { text }); return; } } catch (e) { if (e.name === 'AbortError') return; } await copy(url ? `${text}\n${url}` : text); }
 export async function copy(t) { try { await navigator.clipboard.writeText(t); toast(L('تم النسخ', 'Copied')); } catch { toast(L('تعذّر النسخ', 'Could not copy')); } }
 
 /* ---- sun (يشتغل بدون شبكة) ---- */
@@ -155,9 +157,9 @@ export const pic = (t, w = 500, cls = '') => `<span class="pic ${cls}">${mountai
 
 /* ---- ui ---- */
 export function toast(m) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = m; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2800); }
-export const buzz = (p = 10) => { try { navigator.vibrate?.(p); } catch {} };
-export function applyTheme() { const m = store.get('theme', 'light'), d = m === 'dark' || (m === 'auto' && (matchMedia('(prefers-color-scheme: dark)').matches || phase() === 'night')); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl'; $('meta[name=theme-color]')?.setAttribute('content', d ? '#17150F' : '#F6F0E4'); }
-export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const buzz = (p = 10) => { if (N) return N.haptic(p); try { navigator.vibrate?.(p); } catch {} };
+export function applyTheme() { const m = store.get('theme', 'light'), d = m === 'dark' || (m === 'auto' && (matchMedia('(prefers-color-scheme: dark)').matches || phase() === 'night')); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl'; $('meta[name=theme-color]')?.setAttribute('content', d ? '#17150F' : '#F6F0E4'); N?.theme(d); }
+export const standalone = () => !!N || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 export const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const I = {
   today: '<path d="M2 19 8.5 8l3.6 6L15 9.5 22 19z"/><circle cx="17.5" cy="5" r="2"/>', trails: '<path d="M5 20c0-4 6-3.5 6-7S6 9.500 6 6.500 9 3 12 3"/><circle cx="16" cy="3.500" r="1.600"/><path d="M14 20h6M17 20v-6l3-2-3-2"/>', people: '<circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.500 2.700-6 6-6s6 2.500 6 6M16 5.300a3 3 0 0 1 0 5.600M18 14.500c1.900.9 3 2.800 3 5.500"/>', me: '<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20.500c.6-4 3.700-6.500 7.500-6.500s6.900 2.500 7.500 6.500"/>', boot: '<path d="M7 3v10.500L4.500 16v3H20v-1.500c0-2-1.500-2.700-3.500-3.200L12 13V3zM4.500 16.500H20M12 6h-2M12 9h-2"/>',
@@ -169,4 +171,4 @@ export const peaksMark = (d) => `<span class="diff d${d}" role="img" aria-label=
 /* ---- روابط المشاركة بدون سيرفر ---- */
 export const pack = (o) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export function unpack(s) { try { if (s.length > 3000) return null; const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); return o && typeof o === 'object' ? o : null; } catch { return null; } }
-export const appUrl = (h) => location.href.split('#')[0] + h;
+export const appUrl = (h) => (N ? 'https://abdulla-beep.github.io/qimma/' : location.href).split('#')[0] + h;

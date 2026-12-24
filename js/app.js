@@ -1,10 +1,11 @@
 // قِمّة – الشاشات والتنقل
 import { TRAILS, PHOTOS, VERIFIED } from './trails.js';
 import { ROUTES, PEAKS, EXTRA_PATHS } from './geo.js';
-import { store, S, L, $, $$, esc, uid, clamp, profile, hikes, byId, tn, em, EMIRATES, DIFF, diffName, dist, nearPeaks, getPos, gmaps, wa, phone, share, copy, toast, buzz, ic, fTime, fDate, fHours, fKm, fNum, ago, estimate, assess, verdict, bestStart, sun, phase, loadWeather, weatherAt, wx, status, JAIS, photoUrl, photoPage, pic, peaksMark, applyTheme, standalone, isIOS, pack, unpack, appUrl, cnt, nTr, nM, nL } from './core.js';
+import { N, store, S, L, $, $$, esc, uid, clamp, profile, hikes, byId, tn, em, EMIRATES, DIFF, diffName, dist, nearPeaks, getPos, gmaps, wa, phone, share, copy, toast, buzz, ic, fTime, fDate, fHours, fKm, fNum, ago, estimate, assess, verdict, bestStart, sun, phase, loadWeather, weatherAt, wx, status, JAIS, photoUrl, photoPage, pic, peaksMark, applyTheme, standalone, isIOS, pack, unpack, appUrl, cnt, nTr, nM, nL } from './core.js';
 import { mountSkyline, weave } from './skyline.js';
 import { skyArt, falconSvg, gauge, runGauges, ring, logo, sadu } from './art.js';
 import { viewStart, viewLive, viewDone, viewPeaks, active, rulesFor, gpx, saveFile, beep } from './hike.js';
+import { track } from './track.js';
 
 const top = (t, back, right = '') => `<header class="top">${back ? `<a class="ib" href="${back}" aria-label="${L('العودة', 'Back')}"><span class="flip">${ic('back')}</span></a>` : ''}<h1>${t}</h1>${right}<a class="sos" href="#/sos" aria-label="${L('طوارئ', 'Emergency')}">${ic('phone', 16)} SOS</a></header>`;
 const tabs = (c) => { const a = (h, i, n) => `<a href="#/${h}" ${c === h ? 'aria-current="page"' : ''}>${ic(i, 25)}${n}</a>`; return `<nav class="tab" aria-label="${L('التنقل', 'Navigation')}"><div>${a('', 'today', L('اليوم', 'Today'))}${a('trails', 'trails', L('المسارات', 'Trails'))}<a class="mk" href="#/${active() ? 'live' : 'start'}"><span>${ic('boot', 26)}</span>${active() ? L('رحلتك', 'Your hike') : L('ابدأ', 'Start')}</a>${a('people', 'people', L('المجتمع', 'Community'))}${a('me', 'me', L('أنا', 'Me'))}</div></nav>`; };
@@ -179,6 +180,7 @@ function render() {
   const f = Object.hasOwn(V, n) ? V[n] : nf; let v; try { v = f(arg); } catch (e) { console.error(e); v = nf(); } cur = v; if (!v.html) return;
   $('#app').innerHTML = v.html + (v.nt ? '' : tabs(v.tab)); lastH = raw; scrollTo(0, v.nt ? 0 : scr[raw] || 0); try { v.mount?.(); } catch (e) { console.error(e); } if (n === 'trail') binds();
 }
+if (N && active()) track();
 addEventListener('hashchange', render); applyTheme(); render(); loadWeather(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 navigator.storage?.persist?.().catch(() => {});
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if (!N && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});

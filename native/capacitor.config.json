@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.abdullabeep.qimma",
+  "appName": "قِمّة",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#F6F0E4" }
+}

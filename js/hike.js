@@ -2,6 +2,9 @@
 import { TRAILS } from './trails.js';
 import { ROUTES } from './geo.js';
 import { store, S, L, $, $$, esc, uid, clamp, profile, hikes, byId, tn, em, dist, bearing, compass, offRoute, nearPeaks, getPos, gmaps, wa, share, toast, buzz, ic, fTime, fDate, fDur, fKm, fNum, fHours, estimate, assess, verdict, sun, loadWeather, status, JAIS, EMIRATES, peaksMark, isIOS, RM, cnt, nTr, nM, nL } from './core.js';
+import { N } from './core.js';
+import { T, saveA, active, listen, track, endTrack, late as lateN } from './track.js';
+export { active } from './track.js';
 import { drawSky, drawRidge, weave } from './skyline.js';
 
 export function rulesFor(t, n = 2) {
@@ -14,8 +17,6 @@ export function rulesFor(t, n = 2) {
   if (n < 2 && !r.some((x) => x[0].includes(L('بمفردك', 'alone')))) r.push([L('يُفضَّل ألا تخرج بمفردك.', 'Better not to go alone.'), 0]);
   return r;
 }
-const saveA = (a) => store.set('active2', a);
-export const active = () => store.get('active2', null);
 
 /* ---------- التجهيز ---------- */
 export function viewStart(id, X) {
@@ -51,7 +52,7 @@ export function viewStart(id, X) {
       $('#tr').onchange = (e) => { t = byId(e.target.value) || null; if (ret.auto) ret = 0; draw(); }; draw(); loadWeather().then(() => $('#dyn') && draw());
       $('#go').onclick = async () => {
         if (t && ['closed', 'flood'].includes(status(t).k)) { toast(status(t).t); return; }
-        getPos({ timeout: 8000 }).catch(() => {}); try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
+        if (N) await N.askNotify(); try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
         saveA({ id: uid(), trailId: t?.id || null, startedAt: Date.now(), ret: ret.ts, n, sent, dist: 0, gain: 0, pts: [], paused: 0, car: null, drink: Date.now() }); location.hash = '#/live';
       };
     },
@@ -68,7 +69,7 @@ export async function askHeading() { try { if (typeof DeviceOrientationEvent !==
 /* ---------- الطلعة المباشرة ---------- */
 export function viewLive(_, X) {
   const a = active(); if (!a) { location.replace('#/start'); return { html: '' }; }
-  const t = byId(a.trailId); let map, line, me, wid = null, iv, lock, hd = null, stopH, off = 0, offAt = 0, late = 0, lastFix = 0, backOn = false, follow = true;
+  const t = byId(a.trailId); let map, line, me, iv, lock, hd = null, stopH, late = 0, backOn = false, follow = true;
   const last = () => a.pts.at(-1), pos = () => { const q = last(); return q && { lat: q[0], lng: q[1] }; };
   return {
     nt: 1, html: `<main class="nt live"><div class="row sb"><b>${t ? esc(tn(t)) : L('رحلة حرة', 'Free hike')}</b><a class="sos" href="#/sos">${ic('phone', 16)} SOS</a></div>
@@ -83,39 +84,36 @@ export function viewLive(_, X) {
       const G = window.L; if (G?.map) { map = G.map('mp', { zoomControl: false }).setView(pos() ? [pos().lat, pos().lng] : t ? [t.lat, t.lng] : [25.4, 56.1], pos() ? 16 : 14); X.tiles(map); if (t?.route) ROUTES[t.route].forEach((s) => G.polyline(s, { color: '#fff', weight: 8, opacity: .8 }).addTo(map) && G.polyline(s, { color: '#0F5B3D', weight: 4 }).addTo(map)); line = G.polyline(a.pts.map((q) => [q[0], q[1]]), { color: '#C62828', weight: 6 }).addTo(map); map.on('dragstart', () => { follow = false; setTimeout(() => { follow = true; }, 15000); }); }
       const alerts = () => { const o = [], now = Date.now(), s = sun(now).set;
         if (now > a.ret) o.push(['no', L(`مضى موعد عودتك (${fTime(a.ret)}). طمئن أهلك.`, `You are past your return time (${fTime(a.ret)}). Let someone know.`), 'late']); 
-        if (off > 60) o.push(['care', L(`ابتعدت عن المسار نحو ${nM(Math.round(off / 10) * 10)}`, `About ${Math.round(off / 10) * 10} m off the trail`)]);
+        if (T.off > 60) o.push(['care', L(`ابتعدت عن المسار نحو ${nM(Math.round(T.off / 10) * 10)}`, `About ${Math.round(T.off / 10) * 10} m off the trail`)]);
         const p = pos(); if (p && a.pts.length > 5 && now < s) { const back = a.dist / 1000 / 3.2 * 36e5; if (now + back > s - 18e5) o.push(['care', L('إذا كنت ستعود من الطريق نفسه، فاستدر الآن لتصل قبل حلول الظلام.', 'If you are returning the same way, turn around now to beat the dark.')]); }
         if (now - a.drink > 30 * 6e4) o.push(['', L('اشرب الماء حتى إن لم تشعر بالعطش', 'Drink some water, thirsty or not'), 'drink']);
         const h = o.map(([c, x, k]) => `<div class="note ${c}">${ic(k === 'drink' ? 'water' : 'warn')}<p class="g">${x}</p>${k ? `<button class="tag" data-al="${k}" style="min-height:36px">${k === 'late' ? L('مدّد نصف ساعة', 'Add 30 min') : L('شربتُ', 'Done')}</button>` : ''}</div>`).join('');
-        const E = $('#al'); if (E._h !== h) { E._h = h; E.innerHTML = h; $$('[data-al]').forEach((b) => b.onclick = () => { if (b.dataset.al === 'late') a.ret = Date.now() + 18e5; else a.drink = Date.now(); saveA(a); alerts(); }); }
+        const E = $('#al'); if (E._h !== h) { E._h = h; E.innerHTML = h; $$('[data-al]').forEach((b) => b.onclick = () => { if (b.dataset.al === 'late') a.ret = Date.now() + 18e5; else a.drink = Date.now(); saveA(a); if (b.dataset.al === 'late') lateN(); alerts(); }); }
         if (now > a.ret && now - late > 6e4) { late = now; buzz([300, 150, 300]); beep(880, .3); beep(880, .3, .45); } };
-      const ui = () => { const now = Date.now(), el = (now - a.startedAt - a.paused - (a.pAt ? now - a.pAt : 0)) / 1000, s = sun(now).set; $('#ds').textContent = (a.dist / 1000).toFixed(2); $('#tm').textContent = fDur(el); $('#gn').textContent = Math.round(a.gain); $('#sn').textContent = now > s ? L('غربت', 'set') : fDur((s - now) / 1000).slice(0, -3); if (lastFix && now - lastFix > 40000) $('#gp').textContent = L('الإشارة ضعيفة', 'Weak signal'); alerts(); };
+      const ui = () => { const now = Date.now(), el = (now - a.startedAt - a.paused - (a.pAt ? now - a.pAt : 0)) / 1000, s = sun(now).set; $('#ds').textContent = (a.dist / 1000).toFixed(2); $('#tm').textContent = fDur(el); $('#gn').textContent = Math.round(a.gain); $('#sn').textContent = now > s ? L('غربت', 'set') : fDur((s - now) / 1000).slice(0, -3); if (T.lastFix && now - T.lastFix > 40000) $('#gp').textContent = L('الإشارة ضعيفة', 'Weak signal'); alerts(); };
       const P = () => { $('#ps').innerHTML = a.pAt ? `${ic('play')} ${L('تابع', 'Resume')}` : `${ic('pause')} ${L('إيقاف مؤقت', 'Pause')}`; }; P();
       const back = () => { const p = pos(), c = a.car || (a.pts[0] && { lat: a.pts[0][0], lng: a.pts[0][1] }); if (!backOn) return; if (!p || !c) { $('#bd').textContent = L('في انتظار إشارة GPS', 'Waiting for GPS'); return; } const b = bearing(p, c), d = dist(p, c); $('#ar').style.transform = `rotate(${b - (hd ?? 0)}deg)`; $('#bd').textContent = d < 25 ? L('وصلت', 'You are there') : fKm(d); $('#bh').textContent = hd == null ? L(`سِر باتجاه ${compass(b)}. أعلى الشاشة هو الشمال.`, `Head ${compass(b)}. Up is north.`) : L('هذا خط مستقيم. احذر الحواف وعُد من الطريق الذي سلكته.', 'Straight line. Mind the edges and retrace your path.'); };
-      const fix = (g) => {
-        lastFix = Date.now(); const q = { lat: g.coords.latitude, lng: g.coords.longitude }, acc = g.coords.accuracy; $('#gp').textContent = L(`الدقة: ${nM(acc)}`, `±${Math.round(acc)} m`);
-        const alt = g.coords.altitude; if (alt != null) $('#al1').textContent = Math.round(alt); if (acc > 45) return;
-        if (!a.car) a.car = q; const G = window.L; if (map) { if (!me) me = G.marker([q.lat, q.lng], { icon: G.divIcon({ className: '', html: '<div class="mep"></div>', iconSize: [20, 20] }) }).addTo(map); else me.setLatLng([q.lat, q.lng]); if (follow) a.pts.length < 2 ? map.setView([q.lat, q.lng], 16) : map.panTo([q.lat, q.lng]); }
-        if (t?.route) { const o = offRoute(q, t.route); if (o > 60 && dist(q, t) < 15000) { if (++offAt === 3) { buzz([200, 100, 200]); beep(660, .25); } off = offAt >= 3 ? o : 0; } else { off = 0; offAt = 0; } }
-        if (!a.pAt) { const l = last(), now = g.timestamp || Date.now(); if (!l) a.pts.push([+q.lat.toFixed(6), +q.lng.toFixed(6), alt == null ? null : Math.round(alt), now]); else { const d = dist({ lat: l[0], lng: l[1] }, q), dt = Math.max(.5, (now - l[3]) / 1000); if (d > Math.max(6, acc * .45)) { if (d / dt < 4.5) { a.dist += d; if (alt != null) { a.ra ??= alt; if (alt - a.ra > 8) { a.gain += alt - a.ra; a.ra = alt; } else if (alt < a.ra) a.ra = alt; } } a.pts.push([+q.lat.toFixed(6), +q.lng.toFixed(6), alt == null ? null : Math.round(alt), now]); line?.addLatLng([q.lat, q.lng]); saveA(a); } } }
-        back(); ui();
+      const upd = ({ q, add, alarm }) => {
+        $('#gp').textContent = T.err || (T.acc != null ? L(`الدقة: ${nM(T.acc)}`, `±${Math.round(T.acc)} m`) : L('نبحث عن إشارة GPS…', 'Finding GPS…')); if (T.alt != null) $('#al1').textContent = Math.round(T.alt); if (alarm) beep(660, .25);
+        const G = window.L; if (map && q) { if (!me) me = G.marker([q.lat, q.lng], { icon: G.divIcon({ className: '', html: '<div class="mep"></div>', iconSize: [20, 20] }) }).addTo(map); else me.setLatLng([q.lat, q.lng]); if (follow) a.pts.length < 2 ? map.setView([q.lat, q.lng], 16) : map.panTo([q.lat, q.lng]); }
+        if (add) line?.addLatLng([q.lat, q.lng]); back(); ui();
       };
-      if (navigator.geolocation) wid = navigator.geolocation.watchPosition(fix, (e) => { $('#gp').textContent = e.code === 1 ? L('إذن الموقع مرفوض في الإعدادات', 'Location is blocked in settings') : L('لا توجد إشارة', 'No signal'); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
+      listen(upd); track(); if (T.at) upd({ q: T.at });
       iv = setInterval(ui, 1000); ui(); const wl = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} }; wl(); this.vis = () => { if (!document.hidden) wl(); }; document.addEventListener('visibilitychange', this.vis);
       $('#ps').onclick = () => { if (a.pAt) { a.paused += Date.now() - a.pAt; a.pAt = null; } else a.pAt = Date.now(); saveA(a); P(); buzz(); };
       $('#bk').onclick = async () => { backOn = !backOn; $('#bc').hidden = !backOn; if (backOn) { if (await askHeading()) stopH ||= heading((h) => { hd = h; back(); }); back(); $('#bc').scrollIntoView({ block: 'center' }); } };
       $('#sh').onclick = async () => { let p = pos(); if (!p) { try { p = await getPos(); } catch { return toast(L('تعذّر تحديد موقعك', 'Could not find your location')); } } const x = L(`هذا موقعي الآن في الرحلة${t ? ' (' + t.name + ')' : ''}: ${gmaps(p)}\nموعد العودة المتوقع: ${fTime(a.ret)}`, `My location now${t ? ' (' + t.en + ')' : ''}: ${gmaps(p)}\nBack by ${fTime(a.ret)}`); const ph = profile()?.ecPhone; if (ph) window.open(wa(ph, x), '_blank'); else share(x); };
       const E = $('#en'); let h0 = 0, hr = 0; const stop = () => { h0 = 0; cancelAnimationFrame(hr); E.style.setProperty('--p', 0); };
-      const fin = () => { stop(); buzz([30, 40, 60]); const now = Date.now(), H = hikes(), hi = Math.max(...a.pts.map((q) => q[2] ?? -1e4)); const h = { id: a.id, trailId: a.trailId, startedAt: a.startedAt, endedAt: now, dist: Math.round(a.dist), gain: Math.round(a.gain), hi: hi > -1e3 ? hi : null, n: a.n, duration: Math.round((now - a.startedAt - a.paused - (a.pAt ? now - a.pAt : 0)) / 1000), points: a.pts.filter((_, i, z) => i % Math.ceil(z.length / 700) === 0 || i === z.length - 1).map((q) => [+q[0].toFixed(5), +q[1].toFixed(5), q[2]]) }; H.push(h); if (!store.set('hikes', H)) { h.points = h.points.filter((_, i) => i % 5 === 0); store.set('hikes', H); } store.del('active2'); location.hash = `#/done/${h.id}`; };
+      const fin = () => { stop(); buzz([30, 40, 60]); const now = Date.now(), H = hikes(), hi = Math.max(...a.pts.map((q) => q[2] ?? -1e4)); const h = { id: a.id, trailId: a.trailId, startedAt: a.startedAt, endedAt: now, dist: Math.round(a.dist), gain: Math.round(a.gain), hi: hi > -1e3 ? hi : null, n: a.n, duration: Math.round((now - a.startedAt - a.paused - (a.pAt ? now - a.pAt : 0)) / 1000), points: a.pts.filter((_, i, z) => i % Math.ceil(z.length / 700) === 0 || i === z.length - 1).map((q) => [+q[0].toFixed(5), +q[1].toFixed(5), q[2]]) }; H.push(h); if (!store.set('hikes', H)) { h.points = h.points.filter((_, i) => i % 5 === 0); store.set('hikes', H); } endTrack(); location.hash = `#/done/${h.id}`; };
       E.onpointerdown = (e) => { e.preventDefault(); h0 = performance.now(); const z = () => { if (!h0) return; const q = (performance.now() - h0) / 1100; E.style.setProperty('--p', q); if (q >= 1) return fin(); hr = requestAnimationFrame(z); }; z(); }; E.onpointerup = E.onpointerleave = E.onpointercancel = stop; E.oncontextmenu = (e) => e.preventDefault(); E.onkeydown = (e) => { if (e.key === 'Enter' && confirm(L('هل تريد إنهاء الرحلة؟', 'Finish the hike?'))) fin(); };
     },
-    unmount() { if (wid != null) navigator.geolocation.clearWatch(wid); clearInterval(iv); stopH?.(); document.removeEventListener('visibilitychange', this.vis); try { lock?.release(); } catch {} map?.remove(); },
+    unmount() { listen(null); clearInterval(iv); stopH?.(); document.removeEventListener('visibilitychange', this.vis); try { lock?.release(); } catch {} map?.remove(); },
   };
 }
 
 /* ---------- الملخص ---------- */
 export function gpx(name, segs) { return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Qimma" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(name)}</name>${segs.map((s) => `<trkseg>${s.map((p) => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('')}</trkseg>`).join('')}</trk></gpx>`; }
-export function saveFile(name, data, type) { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+export function saveFile(name, data, type) { if (N) return N.file(name, data instanceof Blob ? data : new Blob([data], { type })); const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 async function card(h, t) {
   await document.fonts?.ready; const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'), H = new Date(h.startedAt + 4 * 36e5).getUTCHours(), ph = H < 8 ? 'dawn' : H < 16 ? 'day' : H < 19 ? 'dusk' : 'night'; drawSky(x, 1080, 1350, ph); drawRidge(x, 1080, 1350, { mid: clamp(t?.lat || 25.6, 24, 26), span: .3, ph, base: 1150, top: 480 }); x.fillStyle = '#1C2A33'; x.fillRect(0, 1050, 1080, 300);
   x.direction = S.lang === 'en' ? 'ltr' : 'rtl'; const e = S.lang === 'en' ? 70 : 1010; x.textAlign = S.lang === 'en' ? 'left' : 'right'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(20,20,60,.4)'; x.shadowBlur = 24;
@@ -144,7 +142,7 @@ export function viewDone(id, X) {
       $$('[data-s]').forEach((b) => b.onclick = () => { set({ stars: +b.dataset.s }); $$('[data-s]').forEach((q) => q.classList.toggle('on', +q.dataset.s <= h.stars)); buzz(); });
       $('#gx').onclick = () => saveFile('qimma.gpx', gpx(t ? t.en : 'Qimma', [h.points]), 'application/gpx+xml');
       $('#dl').onclick = () => { if (confirm(L('هل تريد حذف هذه الرحلة نهائيًّا؟', 'Delete this hike for good?'))) { store.set('hikes', hikes().filter((q) => q.id !== id)); location.hash = '#/me'; } };
-      let blob; card(h, t).then((b) => { blob = b; }); $('#cd').onclick = async () => { blob ||= await card(h, t); const f = new File([blob], 'qimma.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; } saveFile('qimma.jpg', blob); };
+      let blob; card(h, t).then((b) => { blob = b; }); $('#cd').onclick = async () => { blob ||= await card(h, t); if (N) return saveFile('qimma.jpg', blob); const f = new File([blob], 'qimma.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; } saveFile('qimma.jpg', blob); };
     }, unmount() { map?.remove(); },
   };
 }

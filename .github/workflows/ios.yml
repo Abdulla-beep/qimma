@@ -1,0 +1,44 @@
+name: iOS
+on:
+  push: { branches: [ios] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; xcrun simctl list runtimes | grep iOS
+      - run: npm ci && npm run build:test && npx cap sync ios
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*App/|BUILD" || { tail -60 build.log; exit 1; }
+      - name: Run on an iPhone simulator
+        run: bash scripts/simulate.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: "native/shots\nnative/build.log" }
+  release-build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults: { run: { working-directory: native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: X=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Archive for real devices, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath ios/build/App.xcarchive CODE_SIGNING_ALLOWED=NO archive 2>&1 | tee build.log | grep -E "error:|ARCHIVE" || { tail -60 build.log; exit 1; }
+          A=ios/build/App.xcarchive/Products/Applications/App.app; du -sh $A; test ! -e $A/public/autopilot.js; plutil -p $A/Info.plist | grep -E "DTSDKName|DTXcode\"|MinimumOS|UIBackgroundModes|location"
