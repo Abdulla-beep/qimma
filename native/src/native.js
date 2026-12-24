@@ -16,7 +16,7 @@ window.QimmaNative = {
   watch(fix, fail, message) {
     cancelled = false;
     let id = null, dead = false;
-    BG.addWatcher({ backgroundTitle: 'قِمّة', backgroundMessage: message, requestPermissions: true, stale: false, distanceFilter: 4 }, (l, e) => {
+    BG.addWatcher({ backgroundTitle: 'قِمّة', backgroundMessage: message, requestPermissions: true, stale: false, distanceFilter: 0 }, (l, e) => {
       if (dead) return; if (e) return fail({ code: e.code === 'NOT_AUTHORIZED' ? 1 : 2 }); if (l) fix(geo(l));
     }).then((x) => { id = x; if (dead) quiet(BG.removeWatcher({ id })); }).catch(() => fail({ code: 2 }));
     return () => { dead = true; if (id) quiet(BG.removeWatcher({ id })); };
