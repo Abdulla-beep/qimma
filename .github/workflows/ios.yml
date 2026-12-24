@@ -6,7 +6,8 @@ permissions: { contents: read }
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   ios:
-    runs-on: xcode-27
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26, macos-15] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     defaults: { run: { working-directory: native } }
     steps:
@@ -26,7 +27,7 @@ jobs:
         run: bash scripts/simulate.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: simulator, path: "native/shots\nnative/build.log" }
+        with: { name: 'simulator-${{ matrix.mac }}', path: "native/shots\nnative/build.log" }
       - run: npm run build && npx cap sync ios
         if: ${{ !cancelled() }}
       - name: Archive for real devices, unsigned
